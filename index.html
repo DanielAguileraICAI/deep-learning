@@ -14688,6 +14688,9 @@ document.addEventListener('click',function(e){ var a=e.target.closest('a[href^="
   if(t.closest('#code-practice')){ if(!document.body.classList.contains('view-quiz')){ var qb=document.querySelector('#view-switch button[data-view="quiz"]'); if(qb) qb.click(); } setPq('code'); }
   else if(t.closest('#cheat-quiz')) setPq('theory'); },true);
 var p0='theory'; try{ p0=localStorage.getItem('dl-pq')||'theory'; }catch(e){} setPq(p0);
+if(window.prOpenCard){ var _po=window.prOpenCard; window.prOpenCard=function(id){ var qb=document.querySelector('#view-switch button[data-view="quiz"]');
+  if(qb&&!document.body.classList.contains('view-quiz')) qb.click(); setPq('code'); _po(id);
+  window.scrollTo(0,0); setTimeout(function(){ window.scrollTo(0,0); },120); }; }
 // 4. start: the tab of the hash, else the last tab used
 var k0=null; if(location.hash){ var t0=document.getElementById(location.hash.slice(1)); if(t0){ k0=tabOf(t0); openStep(t0);} }
 if(!k0){ try{ k0=localStorage.getItem('dl-ctab'); }catch(e){} }
