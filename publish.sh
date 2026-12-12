@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")"
 cp ../DeepLearning.html index.html
-git add index.html
+git add index.html 404.html theory code summary practice publish.sh
 if git diff --cached --quiet; then echo "No changes."; exit 0; fi
 git commit -m "Update page $(date +%Y-%m-%d)"
 gh auth switch -h github.com -u DanielAguileraICAI
