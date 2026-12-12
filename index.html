@@ -712,6 +712,14 @@ body.view-key.only-code main > [data-ctab] > p.cu-head { margin-top: 6px; }
 body.view-key.only-code main > section[data-ctab]:not(.more) { margin-top: 0; }
 #cctoc h2.ct-h { margin: 6px 0 2px; }
 #prac-switch, main > button.more-link { display: none !important; }
+.cp-card.flipped > :not(h3):not(.cp-flip) { display: none !important; }
+.cp-card.flipped { border-color: #2f5bd3; box-shadow: 0 0 0 3px #e3eaff; }
+.cp-card.flipped > h3::after { content: "practice"; margin-left: 8px; font: 700 10.5px var(--font-body); letter-spacing: .03em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: #2f5bd3; color: #fff; vertical-align: middle; }
+.cp-card .cp-flip > #code-practice { display: block !important; margin: 4px 0 0; padding: 0; }
+.cp-flip #code-practice > h1, .cp-flip #code-practice > .lede { display: none; }
+.cp-flip #pr-back { font-size: 0 !important; }
+.cp-flip #pr-back::after { content: "\2190  Back to the code"; font: 600 14px var(--font-body); }
+.cp-flip #code-practice .pr-open > .qh-sub, .cp-flip #code-practice .pr-open > h3 { display: none !important; }
 #ctabs { margin-top: 0 !important; }
 details.annex { margin: 30px 0 10px; border: 1.5px dashed #c9d2df; border-radius: 14px; padding: 0 16px; background: #fbfcfe; }
 details.annex > summary { cursor: pointer; padding: 12px 0; font: 600 15px var(--font-body); color: #17202e; list-style: none; }
@@ -14688,7 +14696,26 @@ document.addEventListener('click',function(e){ var a=e.target.closest('a[href^="
   if(t.closest('#code-practice')){ if(!document.body.classList.contains('view-quiz')){ var qb=document.querySelector('#view-switch button[data-view="quiz"]'); if(qb) qb.click(); } setPq('code'); }
   else if(t.closest('#cheat-quiz')) setPq('theory'); },true);
 var p0='theory'; try{ p0=localStorage.getItem('dl-pq')||'theory'; }catch(e){} setPq(p0);
-if(window.prOpenCard){ var _po=window.prOpenCard; window.prOpenCard=function(id){ var qb=document.querySelector('#view-switch button[data-view="quiz"]');
+// 3c. "Practice this block" on a code card: the card flips into its practice, in place; Back returns to the same spot
+var flipped=null, fhome=null, fy=0;
+function flipIn(card,id){ var cp=document.getElementById('code-practice'); if(!cp||!window.__prOpen0) return;
+  if(flipped) flipOut(true);
+  fy=window.scrollY; fhome={p:cp.parentNode,n:cp.nextSibling};
+  var host=card.querySelector(':scope > .cp-flip'); if(!host){ host=document.createElement('div'); host.className='cp-flip'; card.appendChild(host); }
+  host.appendChild(cp); card.classList.add('flipped'); flipped=card;
+  window.__prOpen0(id);
+  var top=card.getBoundingClientRect().top; var y=(top<70||top>window.innerHeight-120)? fy+top-80 : fy;
+  window.scrollTo(0,y); setTimeout(function(){ window.scrollTo(0,y); },60); }
+function flipOut(quiet){ if(!flipped) return; var cp=document.getElementById('code-practice'), card=flipped; flipped=null;
+  if(cp&&fhome){ fhome.p.insertBefore(cp,fhome.n); var b=cp.querySelector('#pr-back'); if(b&&b.onclick) b.onclick(); }
+  card.classList.remove('flipped'); if(!quiet){ window.scrollTo(0,fy); setTimeout(function(){ window.scrollTo(0,fy); },60); } }
+window.__flipOut=flipOut;
+document.addEventListener('click',function(e){
+  if(flipped&&e.target.closest('#pr-back')&&e.target.closest('.cp-flip')){ e.stopPropagation(); e.preventDefault(); flipOut(false); return; }
+  var b=e.target.closest('.cp-card .cp-acts button'); if(!b) return; var m=/prOpenCard\('([^']+)'\)/.exec(b.getAttribute('onclick')||''); if(!m) return;
+  e.stopPropagation(); e.preventDefault(); flipIn(b.closest('.cp-card'),m[1]); },true);
+['view-switch','ctabs'].forEach(function(id){ var x=document.getElementById(id); if(x) x.addEventListener('click',function(){ flipOut(true); },true); });
+if(window.prOpenCard){ var _po=window.prOpenCard; window.__prOpen0=function(id){ var y=window.scrollY; _po(id); window.scrollTo(0,y); }; window.prOpenCard=function(id){ var qb=document.querySelector('#view-switch button[data-view="quiz"]');
   if(qb&&!document.body.classList.contains('view-quiz')) qb.click(); setPq('code'); _po(id);
   window.scrollTo(0,0); setTimeout(function(){ window.scrollTo(0,0); },120); }; }
 // 4. start: the tab of the hash, else the last tab used
@@ -14738,7 +14765,7 @@ var box=document.createElement('div'); box.className='cheat-toc'; box.id='cctoc'
 var items=[], n=0;
 function on(){ var b=document.body.classList; return b.contains('view-key')&&b.contains('only-code')&&!b.contains('prac-on')&&!b.contains('kern-on'); }
 function vis(e){ return !!(e.offsetParent||e.getClientRects().length); }
-var SKIP='svg,figure,.gl-card,.exs,.pl-card,.codewrap,.out,table,nav,#cctoc';
+var SKIP='svg,figure,.gl-card,.exs,.pl-card,.codewrap,.out,table,nav,#cctoc,.cp-flip';
 function label(hd){ var c=hd.cloneNode(true); [].forEach.call(c.querySelectorAll('.tag,.lvl,.badge,.pill,.lk-tag'),function(x){x.remove();});
   var f=c.firstElementChild, pre='';
   if(f && c.firstChild===f && (f.classList.contains('n')||f.classList.contains('k')||f.classList.contains('sn')||f.classList.contains('cn'))){ pre=f.textContent.trim(); f.remove(); pre = f.classList.contains('k') ? pre+': ' : (/^\d+$/.test(pre)? pre+'. ' : ''); }
