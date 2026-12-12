@@ -13313,7 +13313,7 @@ from sklearn.preprocessing import StandardScaler
 
 torch.manual_seed(42)
 device = torch.device(&quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;)</code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Check shapes and parameter counts <span class="ci-b ci-p">likely</span></h4><p class="ci-n">Answers every &#x27;shape after each layer&#x27; question.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>model = nn.Sequential(nn.Linear(2, 12), nn.ReLU(), nn.Linear(12, 3))
-x = torch.randn(8, 2)
+x = torch.randn(8, 2)                     <span class="c"># a CNN takes (N, C, H, W), e.g. torch.randn(8, 3, 64, 64)</span>
 for layer in model:                       <span class="c"># only works with nn.Sequential</span>
     x = layer(x)
     print(f&quot;{layer.__class__.__name__:8s} {tuple(x.shape)}&quot;)
@@ -13326,11 +13326,13 @@ print(len(X_train), len(X_val), len(X_test))    <span class="c"># 336 84 180</sp
 X_val, X_test, y_val, y_test = train_test_split(X_tmp, y_tmp, test_size=0.50, stratify=y_tmp, random_state=42)</code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Missing values: fill with TRAIN statistics only <span class="ci-b ci-p">likely</span></h4><p class="ci-n">Compute the median on train and apply it to val and test; using all rows leaks test data.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>df = pd.DataFrame({&quot;age&quot;: [20, np.nan, 40, 35, np.nan, 60], &quot;income&quot;: [1.0, 2.0, np.nan, 4.0, 5.0, 6.0]})
 print(df.isna().sum())                          <span class="c"># how many are missing per column</span>
 tr, te = df.iloc[:4].copy(), df.iloc[4:].copy()
-medians = tr.median()                           <span class="c"># train only</span>
-tr = tr.fillna(medians); te = te.fillna(medians)
+num_cols = tr.select_dtypes(&quot;number&quot;).columns   <span class="c"># numeric columns only</span>
+medians = tr[num_cols].median()                 <span class="c"># train only</span>
+tr[num_cols] = tr[num_cols].fillna(medians); te[num_cols] = te[num_cols].fillna(medians)
 
 from sklearn.impute import SimpleImputer        <span class="c"># same thing with sklearn</span>
-imp = SimpleImputer(strategy=&quot;median&quot;).fit(df.iloc[:4])</code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Scale: fit on train, transform everything <span class="ci-b ci-p">likely</span></h4><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>scaler = StandardScaler().fit(X_train)          <span class="c"># mean and std of TRAIN</span>
+imp = SimpleImputer(strategy=&quot;median&quot;).fit(df.iloc[:4])            <span class="c"># fit on train</span>
+tr_imp, te_imp = imp.transform(df.iloc[:4]), imp.transform(df.iloc[4:])</code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Scale: fit on train, transform everything <span class="ci-b ci-p">likely</span></h4><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>scaler = StandardScaler().fit(X_train)          <span class="c"># mean and std of TRAIN</span>
 X_train = scaler.transform(X_train)
 X_val = scaler.transform(X_val)
 X_test = scaler.transform(X_test)</code></pre></div></div><div class="ci-item" data-lk="1"><h4 class="ci-t">Tensors, TensorDataset and DataLoader <span class="ci-b ci-l">very likely</span></h4><p class="ci-n">Features float32. Class labels long with shape (N,) for CrossEntropyLoss; for BCE or MSE, float32 with shape (N, 1). shuffle=True only for train.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>X_train_t = torch.tensor(X_train, dtype=torch.float32)
@@ -13343,11 +13345,32 @@ train_loader = DataLoader(TensorDataset(X_train_t, y_train_t), batch_size=32, sh
 val_loader = DataLoader(TensorDataset(X_val_t, y_val_t), batch_size=32, shuffle=False)
 
 xb, yb = next(iter(train_loader))
-print(xb.shape, yb.shape)                       <span class="c"># torch.Size([32, 2]) torch.Size([32])</span></code></pre></div></div><div class="ci-item" data-lk="1"><h4 class="ci-t">Batches per epoch <span class="ci-b ci-l">very likely</span></h4><p class="ci-n">Unit 3 test Q4: N = 12,000, batch 200, 10 epochs gives 60 iterations per epoch and 600 calls to step().</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>import math
+print(xb.shape, yb.shape)                       <span class="c"># torch.Size([32, 2]) torch.Size([32])</span></code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Lab 2 load_data with random_split and drop_last <span class="ci-b ci-p">likely</span></h4><p class="ci-n">Lab 2&#x27;s data function: train_test_split takes the test set, then random_split cuts the rest 80/20 into train and val. drop_last=True keeps every batch at batch_size rows, in val and test too, so a few rows are never scored.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>from torch.utils.data import random_split
+
+def load_data(X, y, batch_size=32, test_size=0.2):
+    X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=test_size, random_state=42)
+    full_train = TensorDataset(torch.tensor(X_tr, dtype=torch.float32),
+                               torch.tensor(y_tr, dtype=torch.float32))
+    n_train = int(0.8 * len(full_train))
+    train_ds, val_ds = random_split(full_train, [n_train, len(full_train) - n_train],
+                                    generator=torch.Generator().manual_seed(42))
+    test_ds = TensorDataset(torch.tensor(X_te, dtype=torch.float32),
+                            torch.tensor(y_te, dtype=torch.float32))
+    train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True,  drop_last=True)
+    val_loader   = DataLoader(val_ds,   batch_size=batch_size, shuffle=False, drop_last=True)
+    test_loader  = DataLoader(test_ds,  batch_size=batch_size, shuffle=False, drop_last=True)
+    return train_loader, val_loader, test_loader
+
+X_reg = np.random.randn(500, 3).astype(np.float32)                  <span class="c"># 500 rows, 3 features</span>
+y_reg = (X_reg @ np.array([2.0, -1.0, 0.5]) + 3.0).reshape(-1, 1)   <span class="c"># regression target (500, 1)</span>
+reg_train_loader, reg_val_loader, reg_test_loader = load_data(X_reg, y_reg)
+print(len(reg_train_loader.dataset), len(reg_val_loader.dataset), len(reg_test_loader.dataset),
+      len(reg_train_loader), len(reg_val_loader))                    <span class="c"># 320 80 100 10 2</span></code></pre></div></div><div class="ci-item" data-lk="1"><h4 class="ci-t">Batches per epoch <span class="ci-b ci-l">very likely</span></h4><p class="ci-n">Unit 3 test Q4 and the mock: N = 12,000, batch 200, 10 epochs gives 60 iterations per epoch and 600 calls to step().</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>import math
 N, batch_size, epochs = 12_000, 200, 10
 per_epoch = math.ceil(N / batch_size)           <span class="c"># drop_last=False (last batch may be smaller)</span>
 per_epoch_drop = N // batch_size                <span class="c"># drop_last=True</span>
-print(per_epoch, per_epoch * epochs)            <span class="c"># 60 600</span></code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Your own Dataset (__len__ and __getitem__) <span class="ci-b ci-p">likely</span></h4><p class="ci-n">Lab 4: an HxWxC uint8 image becomes a float (C, H, W) tensor in [0, 1]; the label becomes long.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>class MyDataset(Dataset):
+total_steps = per_epoch * epochs                <span class="c"># = calls to optimizer.step()</span>
+print(per_epoch, total_steps)                   <span class="c"># 60 600</span></code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Your own Dataset (__len__ and __getitem__) <span class="ci-b ci-p">likely</span></h4><p class="ci-n">Lab 4: an HxWxC uint8 image becomes a float (C, H, W) tensor in [0, 1]; the label becomes long.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>class MyDataset(Dataset):
     def __init__(self, X, y, transform=None):
         self.X, self.y, self.transform = X, y, transform
     def __len__(self):
@@ -13376,7 +13399,12 @@ print(ds[0][0].shape, len(ds))                  <span class="c"># torch.Size([3,
 num_classes = 3
 model = SpiralModel(input_size=2, hidden_size=12, output_size=num_classes)   <span class="c"># M8</span>
 criterion = nn.CrossEntropyLoss()                                            <span class="c"># M9</span>
-optimizer = optim.Adam(model.parameters(), lr=0.01)                          <span class="c"># M10</span></code></pre></div></div><div class="ci-item" data-lk="1"><h4 class="ci-t">Turn a Sequential into a class <span class="ci-b ci-l">very likely</span></h4><p class="ci-n">Units 1–2 test Q17. Layers in __init__, order in forward.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code><span class="c"># model = nn.Sequential(nn.Linear(10, 20), nn.ReLU(), nn.Linear(20, 1))</span>
+optimizer = optim.Adam(model.parameters(), lr=0.01)                          <span class="c"># M10</span></code></pre></div></div><div class="ci-item" data-lk="1"><h4 class="ci-t">The same network with nn.Sequential (mock 01) <span class="ci-b ci-l">very likely</span></h4><p class="ci-n">Mock 01 gives the model like this and asks only for the loop. It is the same network as SpiralModel; a skip connection or any reuse of a layer&#x27;s output needs the class.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>model = nn.Sequential(
+    nn.Linear(2, 12),
+    nn.ReLU(),
+    nn.Linear(12, num_classes)
+)
+print(model(torch.randn(4, 2)).shape)            <span class="c"># torch.Size([4, 3])</span></code></pre></div></div><div class="ci-item" data-lk="1"><h4 class="ci-t">Turn a Sequential into a class <span class="ci-b ci-l">very likely</span></h4><p class="ci-n">Units 1–2 test Q17. Layers in __init__, order in forward.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code><span class="c"># model = nn.Sequential(nn.Linear(10, 20), nn.ReLU(), nn.Linear(20, 1))</span>
 class Model(nn.Module):
     def __init__(self):
         super().__init__()
@@ -13407,28 +13435,71 @@ print(WineNet()(torch.randn(8, 13)).shape)       <span class="c"># torch.Size([8
     def forward(self, x):
         h1 = self.relu(self.fc1(x))              <span class="c"># (N, 20)</span>
         h2 = self.relu(self.fc2(h1))             <span class="c"># (N, 20)</span>
-        return self.out(h1 + h2)                 <span class="c"># (N, 1)</span></code></pre></div></div><div class="ci-item" data-lk="1"><h4 class="ci-t">Swapping the activation <span class="ci-b ci-l">very likely</span></h4><p class="ci-n">Same shapes for every one; only PReLU has a parameter (a learned slope, starts at 0.25).</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>acts = [nn.Sigmoid(), nn.Tanh(), nn.ReLU(), nn.LeakyReLU(negative_slope=0.01),
-        nn.PReLU(), nn.ELU(), nn.GELU(), nn.Hardswish()]
+        return self.out(h1 + h2)                 <span class="c"># (N, 1)</span></code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Lab 2 regression 3 → 16 → 8 → 4 → 1 <span class="ci-b ci-p">likely</span></h4><p class="ci-n">Lab 2 asked for this network with nn.Sequential. Regression: no activation after the last Linear, y of shape (N, 1) and MSELoss.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>def build_sequential_model():
+    return nn.Sequential(
+        nn.Linear(3, 16), nn.ReLU(),
+        nn.Linear(16, 8), nn.ReLU(),
+        nn.Linear(8, 4),  nn.ReLU(),
+        nn.Linear(4, 1))                  <span class="c"># regression: no final activation, MSELoss</span>
+
+def make_dataset(n_samples=500):
+    X = torch.randn(n_samples, 3)
+    W = torch.tensor([[2.0], [-1.0], [0.5]])
+    y = X @ W + 3.0 + 0.1 * torch.randn(n_samples, 1)    <span class="c"># y = X×W + b + noise</span>
+    return X, y                                          <span class="c"># (n, 3) and (n, 1)</span>
+
+X_lab2, y_lab2 = make_dataset()
+reg_model = build_sequential_model()
+print(X_lab2.shape, y_lab2.shape, reg_model(X_lab2).shape)   <span class="c"># (500, 3) (500, 1) (500, 1)</span></code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Lab 2 Linear and ReLU written by hand <span class="ci-b ci-p">likely</span></h4><p class="ci-n">If asked to write a layer yourself: nn.Parameter makes the tensor trainable, and the weight is (out, in) as in nn.Linear, so the forward is x @ W.T + b. This model has 3×16+16 + 16×8+8 + 8×1+1 = 209 parameters.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>class ManualReLU(nn.Module):
+    def forward(self, x):
+        return x.clamp(min=0)                <span class="c"># = torch.relu(x)  (or x * (x &gt; 0))</span>
+
+class ManualLinear(nn.Module):
+    def __init__(self, in_features, out_features):
+        super().__init__()
+        self.weight = nn.Parameter(torch.randn(out_features, in_features) * 0.1)
+        self.bias = nn.Parameter(torch.zeros(out_features))
+    def forward(self, x):
+        return x @ self.weight.T + self.bias
+
+class ManualModel(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.l1, self.l2, self.l3 = ManualLinear(3, 16), ManualLinear(16, 8), ManualLinear(8, 1)
+        self.relu = ManualReLU()
+    def forward(self, x):
+        return self.l3(self.relu(self.l2(self.relu(self.l1(x)))))
+
+manual = ManualModel()
+print(manual(torch.randn(5, 3)).shape, sum(p.numel() for p in manual.parameters()))   <span class="c"># torch.Size([5, 1]) 209</span></code></pre></div></div><div class="ci-item" data-lk="1"><h4 class="ci-t">Swapping the activation <span class="ci-b ci-l">very likely</span></h4><p class="ci-n">Same shapes for every one; only PReLU has a parameter (a learned slope, starts at 0.25).</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>acts = [nn.Sigmoid(), nn.Tanh(), nn.ReLU(), nn.LeakyReLU(negative_slope=0.01),
+        nn.PReLU(), nn.ELU(), nn.GELU(), nn.Hardswish()]   <span class="c"># Hardswish = x * ReLU6(x + 3) / 6 (MobileNetV3, Lab 5)</span>
 print([sum(p.numel() for p in a.parameters()) for a in acts])   <span class="c"># [0, 0, 0, 0, 1, 0, 0, 0]</span>
-print(nn.PReLU()(torch.tensor([-2.0])))                          <span class="c"># tensor([-0.5000], ...)</span></code></pre></div></div><h3 class="ci-sec" id="ci-3">3. Loss and optimizer</h3><div class="ci-item" data-lk="1"><h4 class="ci-t">Which loss <span class="ci-b ci-l">very likely</span></h4><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code><span class="c"># Exclusive classes: output (N, K) logits, y long (N,)</span>
+print(nn.PReLU()(torch.tensor([-2.0])))                          <span class="c"># tensor([-0.5000], ...)</span>
+<span class="c"># nn.Softmax(dim=1) only at the end of a model trained WITHOUT CrossEntropyLoss</span></code></pre></div></div><h3 class="ci-sec" id="ci-3">3. Loss and optimizer</h3><div class="ci-item" data-lk="1"><h4 class="ci-t">Which loss <span class="ci-b ci-l">very likely</span></h4><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code><span class="c"># Exclusive classes: output (N, K) logits, y long (N,)</span>
 criterion = nn.CrossEntropyLoss()      <span class="c"># applies log-softmax inside: NO Softmax layer</span>
-<span class="c"># Binary or multi-label: output (N, 1) logits, y float 0./1. same shape</span>
+<span class="c"># Binary or multi-label: output (N, 1) or (N, K) logits, y float 0./1. same shape</span>
 criterion = nn.BCEWithLogitsLoss()     <span class="c"># applies the sigmoid inside (nn.BCELoss if the model ends in Sigmoid)</span>
 <span class="c"># Regression: output (N, 1), y float (N, 1)</span>
-criterion = nn.MSELoss()               <span class="c"># nn.L1Loss() = MAE</span></code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Optimizers: which one-liner <span class="ci-b ci-p">likely</span></h4><p class="ci-n">SGD is the plain update; momentum smooths it; Adagrad shrinks the lr per weight (sparse features); RMSprop fixes Adagrad&#x27;s decay (RNNs); Adam = momentum + RMSprop, the default.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>optimizer = optim.SGD(model.parameters(), lr=0.01)
+criterion = nn.MSELoss()               <span class="c"># nn.L1Loss() = MAE</span>
+<span class="c"># Model ends in F.log_softmax (the slides&#x27; LeNet): nn.NLLLoss()</span></code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Optimizers: which one-liner <span class="ci-b ci-p">likely</span></h4><p class="ci-n">SGD is the plain update; momentum smooths it; Adagrad shrinks the lr per weight (sparse features); RMSprop fixes Adagrad&#x27;s decay (RNNs); Adam = momentum + RMSprop, the default.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>optimizer = optim.SGD(model.parameters(), lr=0.01)
 optimizer = optim.SGD(model.parameters(), lr=0.01, momentum=0.9)
 optimizer = optim.Adagrad(model.parameters(), lr=0.01)
 optimizer = optim.RMSprop(model.parameters(), lr=0.001)
-optimizer = optim.Adam(model.parameters(), lr=1e-3, weight_decay=1e-4)   <span class="c"># weight_decay = L2</span></code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Schedulers and gradient clipping <span class="ci-b ci-p">likely</span></h4><p class="ci-n">scheduler.step() once per epoch, after the batch loop. Clipping goes between backward() and step().</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>scheduler = optim.lr_scheduler.StepLR(optimizer, step_size=10, gamma=0.1)
+optimizer = optim.Adam(model.parameters(), lr=1e-3, weight_decay=1e-4)   <span class="c"># weight_decay = L2</span></code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Schedulers and gradient clipping <span class="ci-b ci-p">likely</span></h4><p class="ci-n">scheduler.step() once per epoch, after the batch loop. Clipping goes between backward() and step(); it is typical in RNNs.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>scheduler = optim.lr_scheduler.StepLR(optimizer, step_size=10, gamma=0.1)
 <span class="c"># plateau = optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode=&quot;min&quot;, factor=0.1, patience=3)</span>
 xb, yb = torch.randn(8, 2), torch.randint(0, 3, (8,))
 criterion = nn.CrossEntropyLoss()
 optimizer.zero_grad()
 loss = criterion(model(xb), yb)
 loss.backward()
-torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)          <span class="c"># by norm</span>
+<span class="c"># torch.nn.utils.clip_grad_value_(model.parameters(), clip_value=1.0)     # by value</span>
 optimizer.step()
-scheduler.step()                       <span class="c"># end of the epoch (plateau.step(val_loss) for Plateau)</span></code></pre></div></div><h3 class="ci-sec" id="ci-4">4. Training loop and validation</h3><div class="ci-item" data-lk="1"><h4 class="ci-t">Mock 01: train_model (TODO 1 to 16) <span class="ci-b ci-l">very likely</span></h4><p class="ci-n">Per batch, always: zero_grad, forward, loss, backward, step. Validation: eval() + no_grad(), no backward, no step.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>def train_model(model, train_loader, val_loader, criterion, optimizer, epochs=100):
+scheduler.step()                       <span class="c"># end of the epoch (plateau.step(val_loss) for Plateau)</span></code></pre></div></div><div class="ci-item" data-lk="3"><h4 class="ci-t">L1 regularisation by hand (L2 = weight_decay) <span class="ci-b ci-u">not likely</span></h4><p class="ci-n">L1 is a term you add to the loss yourself: λ times the sum of |w| over the parameters. L2 needs no extra code, because weight_decay in the optimizer applies it.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>l1_lambda = 1e-4
+loss = criterion(model(xb), yb)
+loss = loss + l1_lambda * sum(p.abs().sum() for p in model.parameters())   <span class="c"># L1 by hand</span>
+optimizer = optim.Adam(model.parameters(), lr=1e-3, weight_decay=1e-4)     <span class="c"># L2 = weight_decay</span>
+print(round(loss.item(), 4))</code></pre></div></div><h3 class="ci-sec" id="ci-4">4. Training loop and validation</h3><div class="ci-item" data-lk="1"><h4 class="ci-t">Mock 01: train_model (TODO 1 to 16) <span class="ci-b ci-l">very likely</span></h4><p class="ci-n">Per batch, always: zero_grad, forward, loss, backward, step. Validation: eval() + no_grad(), no backward, no step.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>def train_model(model, train_loader, val_loader, criterion, optimizer, epochs=100):
     for epoch in range(epochs):                              <span class="c"># TODO 1</span>
         model.train()                                        <span class="c"># TODO 2</span>
         train_loss = 0.0
@@ -13452,7 +13523,58 @@ scheduler.step()                       <span class="c"># end of the epoch (plate
         print(f&quot;Epoch {epoch+1}/{epochs} | Train loss: {avg_train_loss:.4f} | Val acc: {accuracy:.4f}&quot;)  <span class="c"># TODO 16</span>
 
 model = SpiralModel(2, 12, 3); optimizer = optim.Adam(model.parameters(), lr=0.01)
-train_model(model, train_loader, val_loader, nn.CrossEntropyLoss(), optimizer, epochs=2)</code></pre></div></div><div class="ci-item" data-lk="1"><h4 class="ci-t">Test once, at the end <span class="ci-b ci-l">very likely</span></h4><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>test_loader = DataLoader(TensorDataset(torch.tensor(X_test, dtype=torch.float32), torch.tensor(y_test)), batch_size=32)
+train_model(model, train_loader, val_loader, nn.CrossEntropyLoss(), optimizer, epochs=2)</code></pre></div></div><div class="ci-item" data-lk="1"><h4 class="ci-t">The version that returns the history (train and validation loss) <span class="ci-b ci-l">very likely</span></h4><p class="ci-n">For questions that want loss curves or a plot. Each batch loss is multiplied by the batch size and the sum divided by len(loader.dataset), so a short last batch does not count extra.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>def fit(model, train_loader, val_loader, criterion, optimizer, epochs, device=&quot;cpu&quot;):
+    model.to(device)
+    history = {&quot;train_loss&quot;: [], &quot;val_loss&quot;: [], &quot;val_acc&quot;: []}
+    for epoch in range(epochs):
+        model.train()
+        running = 0.0
+        for xb, yb in train_loader:
+            xb, yb = xb.to(device), yb.to(device)
+            optimizer.zero_grad()
+            loss = criterion(model(xb), yb)
+            loss.backward()
+            optimizer.step()
+            running += loss.item() * xb.size(0)
+        history[&quot;train_loss&quot;].append(running / len(train_loader.dataset))
+        model.eval()
+        val_loss, correct = 0.0, 0
+        with torch.no_grad():
+            for xb, yb in val_loader:
+                xb, yb = xb.to(device), yb.to(device)
+                out = model(xb)
+                val_loss += criterion(out, yb).item() * xb.size(0)
+                correct += (out.argmax(dim=1) == yb).sum().item()
+        n = len(val_loader.dataset)
+        history[&quot;val_loss&quot;].append(val_loss / n)
+        history[&quot;val_acc&quot;].append(correct / n)
+    return history
+
+history = fit(model, train_loader, val_loader, nn.CrossEntropyLoss(), optimizer, epochs=3)
+print([round(v, 3) for v in history[&quot;val_loss&quot;]], history[&quot;val_acc&quot;][-1])</code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Lab 2 (regression): train_one_epoch and evaluate <span class="ci-b ci-p">likely</span></h4><p class="ci-n">The loop split into one function per phase, as in Lab 2; early stopping below reuses them. For regression the loss is MSELoss with yb of shape (N, 1), and evaluate returns the mean MSE per batch.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>def train_one_epoch(model, loader, criterion, optimizer):
+    model.train()
+    total = 0.0
+    for xb, yb in loader:
+        optimizer.zero_grad()
+        loss = criterion(model(xb), yb)       <span class="c"># MSELoss, yb (N, 1)</span>
+        loss.backward()
+        optimizer.step()
+        total += loss.item()
+    return total / len(loader)
+
+def evaluate(model, loader, criterion):
+    model.eval()
+    total = 0.0
+    with torch.no_grad():
+        for xb, yb in loader:
+            total += criterion(model(xb), yb).item()
+    return total / len(loader)               <span class="c"># mean MSE</span>
+
+reg_opt = optim.SGD(reg_model.parameters(), lr=0.01)
+for epoch in range(5):
+    tr_mse = train_one_epoch(reg_model, reg_train_loader, nn.MSELoss(), reg_opt)
+    va_mse = evaluate(reg_model, reg_val_loader, nn.MSELoss())
+print(round(tr_mse, 3), round(va_mse, 3))</code></pre></div></div><div class="ci-item" data-lk="1"><h4 class="ci-t">Test once, at the end <span class="ci-b ci-l">very likely</span></h4><p class="ci-n">The mock&#x27;s test cell: the same as validation (eval() and no_grad()), on the test loader, once, after all training and tuning.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>test_loader = DataLoader(TensorDataset(torch.tensor(X_test, dtype=torch.float32), torch.tensor(y_test)), batch_size=32)
 model.eval()
 correct, total = 0, 0
 with torch.no_grad():
@@ -13460,19 +13582,18 @@ with torch.no_grad():
         _, predicted = torch.max(model(X_batch), 1)          <span class="c"># = argmax(dim=1)</span>
         total += y_batch.size(0)
         correct += (predicted == y_batch).sum().item()
-print(f&quot;Test Accuracy: {correct / total:.4f}&quot;)</code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Early stopping with the best weights, then save and load <span class="ci-b ci-p">likely</span></h4><p class="ci-n">Save the state_dict, not the whole model.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>import copy
-def evaluate(model, loader, criterion):
-    model.eval(); total = 0.0
-    with torch.no_grad():
-        for xb, yb in loader:
-            total += criterion(model(xb), yb).item()
-    return total / len(loader)
-
+print(f&quot;Test Accuracy: {correct / total:.4f}&quot;)</code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Predicting probabilities <span class="ci-b ci-p">likely</span></h4><p class="ci-n">Softmax only to show probabilities; the predicted class is the argmax of the logits either way. For a binary model trained with BCEWithLogitsLoss, use sigmoid and a 0.5 threshold.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>x_new = torch.randn(4, 2)                       <span class="c"># 4 new points</span>
+model.eval()
+with torch.no_grad():
+    logits = model(x_new)
+    probs = torch.softmax(logits, dim=1)       <span class="c"># multiclass</span>
+    pred = probs.argmax(dim=1)
+    <span class="c"># binary with BCEWithLogitsLoss:</span>
+    <span class="c"># p = torch.sigmoid(logits); pred = (p &gt; 0.5).long()</span>
+print(probs.sum(dim=1), pred)                   <span class="c"># each row sums to 1</span></code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Early stopping with the best weights, then save and load <span class="ci-b ci-p">likely</span></h4><p class="ci-n">Save the state_dict, not the whole model. train_one_epoch and evaluate are the Lab 2 functions above.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>import copy
 best_loss, patience, wait, best_state = float(&quot;inf&quot;), 5, 0, None
 for epoch in range(20):
-    model.train()
-    for xb, yb in train_loader:
-        optimizer.zero_grad(); loss = criterion(model(xb), yb); loss.backward(); optimizer.step()
+    train_one_epoch(model, train_loader, criterion, optimizer)
     val_loss = evaluate(model, val_loader, criterion)
     if val_loss &lt; best_loss - 1e-4:                          <span class="c"># min_delta</span>
         best_loss, wait, best_state = val_loss, 0, copy.deepcopy(model.state_dict())
@@ -13510,11 +13631,49 @@ print(model(torch.randn(4, 1, 28, 28)).shape)   <span class="c"># torch.Size([4,
         x = self.dropout(self.flatten(x))                     <span class="c"># (N, 8192)</span>
         return self.fc(x)                                     <span class="c"># (N, 10) logits</span>
 
-print(CNN()(torch.randn(2, 3, 64, 64)).shape)                <span class="c"># torch.Size([2, 10])</span></code></pre></div></div><div class="ci-item" data-lk="1"><h4 class="ci-t">Output size and parameter count <span class="ci-b ci-l">very likely</span></h4><p class="ci-n">Output: ⌊(H + 2P − K) / S⌋ + 1. Conv2d params: (K×K×C_in + 1)×C_out. Pooling and Flatten have none.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>def out_size(H, K, P=0, S=1):
+print(CNN()(torch.randn(2, 3, 64, 64)).shape)                <span class="c"># torch.Size([2, 10])</span></code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">LeNet without padding, 28×28 (slides example) <span class="ci-b ci-p">likely</span></h4><p class="ci-n">The Unit 4 slides&#x27; example (slides 89 to 94): 28 → 26 → 13 → 11 → 5, so Flatten gives 16×5×5 = 400. It ends in log_softmax, so the loss is NLLLoss, not CrossEntropyLoss.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>class Net(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.conv1 = nn.Conv2d(1, 6, 3)
+        self.conv2 = nn.Conv2d(6, 16, 3)
+        self.fc1 = nn.Linear(16 * 5 * 5, 120)
+        self.fc2 = nn.Linear(120, 84)
+        self.fc3 = nn.Linear(84, 10)
+    def forward(self, x):
+        x = F.max_pool2d(F.relu(self.conv1(x)), 2)   <span class="c"># (N, 6, 13, 13)</span>
+        x = F.max_pool2d(F.relu(self.conv2(x)), 2)   <span class="c"># (N, 16, 5, 5)</span>
+        x = x.view(-1, 16 * 5 * 5)                   <span class="c"># (N, 400)</span>
+        x = F.relu(self.fc1(x))
+        x = F.relu(self.fc2(x))
+        return F.log_softmax(self.fc3(x), dim=1)     <span class="c"># log-probabilities: nn.NLLLoss</span>
+
+net = Net()
+print(net(torch.randn(2, 1, 28, 28)).shape)          <span class="c"># torch.Size([2, 10])</span></code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Lab 4 CNN with global average pooling <span class="ci-b ci-p">likely</span></h4><p class="ci-n">Lab 4&#x27;s model: three 3×3 convs per hidden size, stride 2 only in the middle one, so 64 → 32 → 16 → 8. AdaptiveAvgPool2d(1) leaves (N, C, 1, 1), so the Linear takes C inputs whatever the image size.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>class CNNModel(nn.Module):
+    def __init__(self, in_channels=3, hidden_sizes=(16, 32, 64), n_classes=10):
+        super().__init__()
+        self.convs = nn.ModuleList()
+        c = in_channels
+        for h in hidden_sizes:
+            self.convs.append(nn.Conv2d(c, h, 3, padding=1))
+            self.convs.append(nn.Conv2d(h, h, 3, padding=1, stride=2))
+            self.convs.append(nn.Conv2d(h, h, 3, padding=1))
+            c = h
+        self.relu = nn.ReLU()
+        self.gap = nn.AdaptiveAvgPool2d(1)
+        self.head = nn.Linear(c, n_classes)
+    def forward(self, x):                    <span class="c"># (N, 3, 64, 64)</span>
+        for conv in self.convs:
+            x = self.relu(conv(x))           <span class="c"># 64 -&gt; 32 -&gt; 16 -&gt; 8</span>
+        x = self.gap(x).flatten(1)           <span class="c"># (N, 64)</span>
+        return self.head(x)                  <span class="c"># (N, 10)</span>
+
+print(CNNModel()(torch.randn(2, 3, 64, 64)).shape)   <span class="c"># torch.Size([2, 10])</span></code></pre></div></div><div class="ci-item" data-lk="1"><h4 class="ci-t">Output size and parameter count <span class="ci-b ci-l">very likely</span></h4><p class="ci-n">Output: ⌊(H + 2P − K) / S⌋ + 1. Conv2d params: (K×K×C_in + 1)×C_out. Pooling and Flatten have none.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>def out_size(H, K, P=0, S=1):
     return (H + 2 * P - K) // S + 1
 print(out_size(64, 3, P=1), out_size(32, 5, S=2), out_size(128, 7, P=3, S=2))   <span class="c"># 64 14 64</span>
 conv = nn.Conv2d(3, 16, 3)
-print(sum(p.numel() for p in conv.parameters()), (3 * 3 * 3 + 1) * 16)          <span class="c"># 448 448</span></code></pre></div></div><div class="ci-item" data-lk="1"><h4 class="ci-t">Unit 4 test Q1: the fixed version <span class="ci-b ci-l">very likely</span></h4><p class="ci-n">The bugs were Conv2d(8, …) instead of Conv2d(16, …), Linear(32×8×8) instead of 32×16×16, and a Softmax before CrossEntropyLoss.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>model = nn.Sequential(
+print(sum(p.numel() for p in conv.parameters()), (3 * 3 * 3 + 1) * 16)          <span class="c"># 448 448</span>
+with torch.no_grad():                                    <span class="c"># or let PyTorch tell you (Sequential model)</span>
+    print(model[:-1](torch.zeros(1, 1, 28, 28)).shape)   <span class="c"># shape before the last Linear: (1, 1568)</span></code></pre></div></div><div class="ci-item" data-lk="1"><h4 class="ci-t">Unit 4 test Q1: the fixed version <span class="ci-b ci-l">very likely</span></h4><p class="ci-n">The bugs were Conv2d(8, …) instead of Conv2d(16, …), Linear(32×8×8) instead of 32×16×16, and a Softmax before CrossEntropyLoss.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>model = nn.Sequential(
     nn.Conv2d(3, 16, kernel_size=3, padding=1), nn.ReLU(), nn.MaxPool2d(2),    <span class="c"># (8, 16, 32, 32)</span>
     nn.Conv2d(16, 32, kernel_size=3, padding=1), nn.ReLU(), nn.MaxPool2d(2),   <span class="c"># (8, 32, 16, 16)</span>
     nn.Flatten(),                                                               <span class="c"># (8, 8192)</span>
@@ -13527,7 +13686,21 @@ train_tf = transforms.Compose([
     transforms.ToTensor(),                       <span class="c"># (C, H, W) in [0, 1]</span>
     transforms.Normalize((0.5,), (0.5,))])
 test_tf = transforms.Compose([transforms.ToTensor(), transforms.Normalize((0.5,), (0.5,))])
-<span class="c"># datasets.FashionMNIST(&quot;data&quot;, train=True, download=True, transform=train_tf)</span></code></pre></div></div><h3 class="ci-sec" id="ci-6">6. Transfer learning (read the code)</h3><div class="ci-item" data-lk="1"><h4 class="ci-t">Feature extraction: freeze everything, new head <span class="ci-b ci-l">very likely</span></h4><p class="ci-n">Freeze = requires_grad = False (eval() freezes nothing). The new layer is created after freezing, so it is trainable.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>from torchvision import models
+<span class="c"># datasets.FashionMNIST(&quot;data&quot;, train=True, download=True, transform=train_tf)</span></code></pre></div></div><div class="ci-item" data-lk="3"><h4 class="ci-t">Lab 4 (optional): convolution by hand <span class="ci-b ci-u">not likely</span></h4><p class="ci-n">Valid padding, stride 1, with bias: the output is (N, C_out, H − K + 1, W − K + 1). The last line checks it against nn.Conv2d with the same weights.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>def conv2d_forward(x, weight, bias):        <span class="c"># x (N, C_in, H, W), weight (C_out, C_in, K, K)</span>
+    N, C_in, H, W = x.shape
+    C_out, _, K, _ = weight.shape
+    H_out, W_out = H - K + 1, W - K + 1
+    out = torch.zeros(N, C_out, H_out, W_out)
+    for i in range(H_out):
+        for j in range(W_out):
+            patch = x[:, :, i:i+K, j:j+K]                         <span class="c"># (N, C_in, K, K)</span>
+            out[:, :, i, j] = torch.einsum(&quot;nckl,ockl-&gt;no&quot;, patch, weight) + bias
+    return out
+
+x_img = torch.randn(2, 3, 8, 8)
+conv_ref = nn.Conv2d(3, 4, kernel_size=3)
+mine = conv2d_forward(x_img, conv_ref.weight, conv_ref.bias)
+print(mine.shape, torch.allclose(mine, conv_ref(x_img), atol=1e-5))   <span class="c"># torch.Size([2, 4, 6, 6]) True</span></code></pre></div></div><h3 class="ci-sec" id="ci-6">6. Transfer learning (read the code)</h3><div class="ci-item" data-lk="1"><h4 class="ci-t">Feature extraction: freeze everything, new head <span class="ci-b ci-l">very likely</span></h4><p class="ci-n">Freeze = requires_grad = False (eval() freezes nothing). The new layer is created after freezing, so it is trainable.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>from torchvision import models
 model = models.resnet18(weights=models.ResNet18_Weights.DEFAULT)
 for param in model.parameters():
     param.requires_grad = False
@@ -13538,16 +13711,50 @@ for param in model.parameters():
 for param in model.layer4.parameters():
     param.requires_grad = True
 model.fc = nn.Linear(512, 4)
-optimizer = optim.Adam([
+optimizer = optim.Adam([p for p in model.parameters() if p.requires_grad], lr=1e-4)   <span class="c"># one lr (Lab 5)</span>
+optimizer = optim.Adam([                                     <span class="c"># or one lr per group</span>
     {&quot;params&quot;: model.layer4.parameters(), &quot;lr&quot;: 1e-5},       <span class="c"># small lr for pretrained</span>
     {&quot;params&quot;: model.fc.parameters(), &quot;lr&quot;: 1e-3}])           <span class="c"># bigger lr for the new head</span>
 print(sum(p.numel() for p in model.parameters() if p.requires_grad))   <span class="c"># 8395780</span></code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Full fine-tuning <span class="ci-b ci-p">likely</span></h4><p class="ci-n">No freezing loop: everything trains, with a small lr.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>model = models.resnet18(weights=models.ResNet18_Weights.DEFAULT)
 model.fc = nn.Linear(512, num_classes)
-optimizer = optim.Adam(model.parameters(), lr=1e-4)</code></pre></div></div><h3 class="ci-sec" id="ci-7">7. RNN, LSTM, GRU</h3><div class="ci-item" data-lk="1"><h4 class="ci-t">Shapes <span class="ci-b ci-l">very likely</span></h4><p class="ci-n">batch_first=True: input (B, T, I); output (B, T, D×H); h_n (D×L, B, H). LSTM returns output, (h_n, c_n).</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>x = torch.randn(32, 24, 5)                          <span class="c"># (batch, steps, features)</span>
+optimizer = optim.Adam(model.parameters(), lr=1e-4)</code></pre></div></div><div class="ci-item" data-lk="1"><h4 class="ci-t">Lab 5 MobileNetV3Small (classifier[3] and the Hardswish of classifier[1]) <span class="ci-b ci-l">very likely</span></h4><p class="ci-n">Lab 5: classifier is Linear(576, 1024) → Hardswish → Dropout(0.2) → Linear(1024, 1000), so the new head goes in classifier[3] with 1024 inputs. Swapping classifier[1] for another activation changes no parameter count.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>mobilenet = models.mobilenet_v3_small(weights=models.MobileNet_V3_Small_Weights.DEFAULT)
+print(mobilenet.classifier)
+<span class="c"># Feature extraction</span>
+for param in mobilenet.parameters():
+    param.requires_grad = False
+mobilenet.classifier[3] = nn.Linear(1024, num_classes)
+<span class="c"># Partial: unfreeze the last block of features</span>
+for param in mobilenet.features[-1].parameters():
+    param.requires_grad = True
+<span class="c"># Swap the classifier&#x27;s activation (it has no weights: the parameter count does not change)</span>
+mobilenet.classifier[1] = nn.ReLU()          <span class="c"># or nn.LeakyReLU(), nn.GELU()...</span>
+print(sum(p.numel() for p in mobilenet.parameters() if p.requires_grad))   <span class="c"># 59523 = 3075 head + 56448 features[-1]</span></code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Modes in partial fine-tuning (NEU, Lab 5) <span class="ci-b ci-p">likely</span></h4><p class="ci-n">Freezing (requires_grad) and the mode (train or eval) are separate things. The frozen part stays in eval() so its BatchNorm keeps the running stats; only what trains goes to train() (in the MobileNet notebooks, features[-1] and classifier).</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code><span class="c"># model: the ResNet18 above; a few fake images so the loop runs</span>
+train_loader = DataLoader(TensorDataset(torch.randn(8, 3, 64, 64), torch.randint(0, num_classes, (8,))), batch_size=4)
+for epoch in range(epochs):
+    model.eval()                 <span class="c"># frozen part: BatchNorm uses its running stats</span>
+    model.layer4.train()         <span class="c"># the part that trains</span>
+    model.fc.train()
+    for images, labels in train_loader:
+        optimizer.zero_grad()
+        loss = criterion(model(images), labels)
+        loss.backward()
+        optimizer.step()
+print(model.training, model.layer4.training, model.fc.training, model.bn1.training)   <span class="c"># False True True False</span></code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Check what is frozen <span class="ci-b ci-p">likely</span></h4><p class="ci-n">Use it after any freezing code: it lists requires_grad per parameter and counts the ones that will train, the number a &#x27;how many parameters are trained&#x27; question asks for.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>for name, p in model.named_parameters():
+    print(name, p.requires_grad)
+print(sum(p.numel() for p in model.parameters() if p.requires_grad), &quot;trainable&quot;)</code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Grayscale images for an ImageNet model <span class="ci-b ci-p">likely</span></h4><p class="ci-n">Fashion-MNIST has 1 channel and an ImageNet model expects 3: Grayscale(num_output_channels=3) copies the channel, and Normalize uses the ImageNet mean and std (Lab 5).</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>tf = transforms.Compose([
+    transforms.Grayscale(num_output_channels=3),
+    transforms.Resize((96, 96)),
+    transforms.ToTensor(),
+    transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])])
+
+from PIL import Image
+img = Image.fromarray(np.random.randint(0, 256, (28, 28), dtype=np.uint8))   <span class="c"># one 28×28 grey image</span>
+print(tf(img).shape)                                                          <span class="c"># torch.Size([3, 96, 96])</span></code></pre></div></div><h3 class="ci-sec" id="ci-7">7. RNN, LSTM, GRU</h3><div class="ci-item" data-lk="1"><h4 class="ci-t">Shapes <span class="ci-b ci-l">very likely</span></h4><p class="ci-n">batch_first=True: input (B, T, I); output (B, T, D×H); h_n (D×L, B, H). LSTM returns output, (h_n, c_n).</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>x = torch.randn(32, 24, 5)                          <span class="c"># (batch, steps, features)</span>
 rnn = nn.RNN(input_size=5, hidden_size=16, batch_first=True)
 lstm = nn.LSTM(input_size=5, hidden_size=16, num_layers=2, batch_first=True)
 gru = nn.GRU(input_size=5, hidden_size=16, batch_first=True, bidirectional=True)
 out, h_n = rnn(x);          print(out.shape, h_n.shape)              <span class="c"># (32, 24, 16) (1, 32, 16)</span>
+last = out[:, -1, :]                                                 <span class="c"># last step; unidirectional: = h_n[-1]</span>
 out, (h_n, c_n) = lstm(x);  print(out.shape, h_n.shape, c_n.shape)   <span class="c"># (32, 24, 16) (2, 32, 16) x2</span>
 out, h_n = gru(x);          print(out.shape, h_n.shape)              <span class="c"># (32, 24, 32) (2, 32, 16)</span>
 last_bi = torch.cat([h_n[-2], h_n[-1]], dim=1)                       <span class="c"># (32, 32)</span></code></pre></div></div><div class="ci-item" data-lk="1"><h4 class="ci-t">Many-to-one LSTM: predict the next value <span class="ci-b ci-l">very likely</span></h4><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>class LSTMForecaster(nn.Module):
@@ -13559,15 +13766,38 @@ last_bi = torch.cat([h_n[-2], h_n[-1]], dim=1)                       <span class
         out, (h_n, c_n) = self.lstm(x)           <span class="c"># out (B, T, H)</span>
         return self.fc(out[:, -1, :])            <span class="c"># last step -&gt; (B, output_size)</span>
 
-print(LSTMForecaster()(torch.randn(4, 28, 1)).shape)   <span class="c"># torch.Size([4, 1])</span></code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Sliding windows for a time series <span class="ci-b ci-p">likely</span></h4><p class="ci-n">Split by time (never shuffle before) and scale with train.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>def make_windows(series, L):                     <span class="c"># series: tensor (N,)</span>
+print(LSTMForecaster()(torch.randn(4, 28, 1)).shape)   <span class="c"># torch.Size([4, 1])</span></code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Sequence classifier with GRU <span class="ci-b ci-p">likely</span></h4><p class="ci-n">Many-to-one: the last hidden state h_n[-1], shape (B, H), goes to the Linear. For many-to-many (one output per step) apply self.fc to out instead.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>class GRUClassifier(nn.Module):
+    def __init__(self, input_size, hidden_size, n_classes):
+        super().__init__()
+        self.gru = nn.GRU(input_size, hidden_size, batch_first=True)
+        self.fc = nn.Linear(hidden_size, n_classes)
+    def forward(self, x):
+        out, h_n = self.gru(x)
+        return self.fc(h_n[-1])           <span class="c"># (B, n_classes)</span>
+
+print(GRUClassifier(5, 16, 3)(torch.randn(4, 24, 5)).shape)   <span class="c"># torch.Size([4, 3])</span></code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Sliding windows for a time series <span class="ci-b ci-p">likely</span></h4><p class="ci-n">Split by time (never shuffle before) and scale with train.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>def make_windows(series, L):                     <span class="c"># series: tensor (N,)</span>
     X = torch.stack([series[i:i + L] for i in range(len(series) - L)])   <span class="c"># (N-L, L)</span>
     y = series[L:]                                                        <span class="c"># (N-L,)</span>
     return X.unsqueeze(-1), y.unsqueeze(-1)                               <span class="c"># (N-L, L, 1), (N-L, 1)</span>
 
-series = torch.arange(100, dtype=torch.float32)
+series = torch.arange(200, dtype=torch.float32)
 n_train = int(0.8 * len(series))
 X_tr, y_tr = make_windows(series[:n_train], L=24)
-print(X_tr.shape, y_tr.shape)                    <span class="c"># torch.Size([56, 24, 1]) torch.Size([56, 1])</span></code></pre></div></div><div class="ci-item" data-lk="1"><h4 class="ci-t">LSTM cell by hand: where the sigmoids go <span class="ci-b ci-l">very likely</span></h4><p class="ci-n">Forget, input and output gates = sigmoid; candidate = tanh; one more tanh on c_t before the output gate.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>class LSTMCell(nn.Module):
+X_te, y_te = make_windows(series[n_train:], L=24)          <span class="c"># test windows only from the later part</span>
+print(X_tr.shape, y_tr.shape, X_te.shape)        <span class="c"># torch.Size([136, 24, 1]) torch.Size([136, 1]) torch.Size([16, 24, 1])</span></code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Elman RNN by hand (many-to-one) <span class="ci-b ci-p">likely</span></h4><p class="ci-n">h_t = tanh(W_x×x_t + W_h×h_(t−1) + b), with the same weights at every step; only the last h reaches the output layer. hidden_layer has no bias because input_layer already adds b.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>class SimpleRNN(nn.Module):
+    def __init__(self, input_size, hidden_size, output_size):
+        super().__init__()
+        self.hidden_size = hidden_size
+        self.input_layer = nn.Linear(input_size, hidden_size)
+        self.hidden_layer = nn.Linear(hidden_size, hidden_size, bias=False)
+        self.output_layer = nn.Linear(hidden_size, output_size)
+    def forward(self, x):                                   <span class="c"># (B, T, I)</span>
+        h = torch.zeros(x.size(0), self.hidden_size)
+        for t in range(x.size(1)):
+            h = torch.tanh(self.input_layer(x[:, t]) + self.hidden_layer(h))
+        return self.output_layer(h)
+
+print(SimpleRNN(5, 16, 1)(torch.randn(4, 24, 5)).shape)    <span class="c"># torch.Size([4, 1])</span></code></pre></div></div><div class="ci-item" data-lk="1"><h4 class="ci-t">LSTM cell by hand: where the sigmoids go <span class="ci-b ci-l">very likely</span></h4><p class="ci-n">Forget, input and output gates = sigmoid; candidate = tanh; one more tanh on c_t before the output gate.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>class LSTMCell(nn.Module):
     def __init__(self, input_size, hidden_size):
         super().__init__()
         self.W = nn.Linear(input_size + hidden_size, 4 * hidden_size)
@@ -13580,11 +13810,89 @@ print(X_tr.shape, y_tr.shape)                    <span class="c"># torch.Size([5
         return h, c
 
 h, c = LSTMCell(5, 16)(torch.randn(3, 5), torch.zeros(3, 16), torch.zeros(3, 16))
-print(h.shape, c.shape)</code></pre></div></div><h3 class="ci-sec" id="ci-8">8. Normalisation</h3><div class="ci-item" data-lk="3"><h4 class="ci-t">BatchNorm vs LayerNorm in one line (no γ, β) <span class="ci-b ci-u">not likely</span></h4><p class="ci-n">BatchNorm normalises each feature over the batch; LayerNorm each sample over its features.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>x = torch.randn(4, 3)                                            <span class="c"># (samples, features)</span>
+print(h.shape, c.shape)</code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">GRU cell by hand (PyTorch convention) <span class="ci-b ci-p">likely</span></h4><p class="ci-n">r and z are sigmoids; the candidate n is a tanh, with r applied only to the hidden part. z close to 1 keeps the previous state; the last line checks it against nn.GRUCell.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>class GRUCell(nn.Module):
+    def __init__(self, input_size, hidden_size):
+        super().__init__()
+        self.Wx = nn.Linear(input_size, 3 * hidden_size)
+        self.Wh = nn.Linear(hidden_size, 3 * hidden_size)
+    def forward(self, x, h_prev):
+        xr, xz, xn = self.Wx(x).chunk(3, dim=1)
+        hr, hz, hn = self.Wh(h_prev).chunk(3, dim=1)
+        r = torch.sigmoid(xr + hr)            <span class="c"># reset</span>
+        z = torch.sigmoid(xz + hz)            <span class="c"># update</span>
+        n = torch.tanh(xn + r * hn)           <span class="c"># candidate</span>
+        return (1 - z) * n + z * h_prev
+
+cell, ref = GRUCell(5, 16), nn.GRUCell(5, 16)
+cell.Wx.weight, cell.Wx.bias = ref.weight_ih, ref.bias_ih      <span class="c"># same weights as PyTorch&#x27;s cell</span>
+cell.Wh.weight, cell.Wh.bias = ref.weight_hh, ref.bias_hh
+x_t, h_prev = torch.randn(3, 5), torch.randn(3, 16)
+print(torch.allclose(cell(x_t, h_prev), ref(x_t, h_prev), atol=1e-6))   <span class="c"># True</span></code></pre></div></div><div class="ci-item" data-lk="2"><h4 class="ci-t">Final 2025 bidirectional RNN by hand (ReLU, with indexing) <span class="ci-b ci-p">likely</span></h4><p class="ci-n">Final 2025: one pass left to right with weights [0], one right to left with weights [1], concatenated on the feature dimension to (N, T, 2H); ReLU is written as h[z &lt; 0] = 0. torch.empty alone leaves the weights uninitialised, so __init__ also fills them as nn.RNN does.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>class RNN(torch.nn.Module):
+    def __init__(self, input_size, hidden_size):
+        super().__init__()
+        self.hidden_size = hidden_size
+        self.weight_ih = nn.Parameter(torch.empty(2, hidden_size, input_size, dtype=torch.double))
+        self.weight_hh = nn.Parameter(torch.empty(2, hidden_size, hidden_size, dtype=torch.double))
+        self.bias_ih = nn.Parameter(torch.empty(2, hidden_size, dtype=torch.double))
+        self.bias_hh = nn.Parameter(torch.empty(2, hidden_size, dtype=torch.double))
+        k = hidden_size ** -0.5                            <span class="c"># nn.RNN&#x27;s init: uniform(-1/sqrt(H), 1/sqrt(H))</span>
+        for w in (self.weight_ih, self.weight_hh, self.bias_ih, self.bias_hh):
+            nn.init.uniform_(w, -k, k)
+    def left2right(self, inputs, h0):
+        batch, seq_len, _ = inputs.shape
+        outputs = torch.empty(batch, seq_len, self.hidden_size, dtype=inputs.dtype)
+        h = h0
+        for t in range(seq_len):
+            z = (inputs[:, t] @ self.weight_ih[0].T + self.bias_ih[0]
+                 + h @ self.weight_hh[0].T + self.bias_hh[0])
+            h = z.clone()
+            h[z &lt; 0] = 0                       <span class="c"># ReLU without torch.where</span>
+            outputs[:, t] = h
+        return outputs
+    def right2left(self, inputs, h0):
+        batch, seq_len, _ = inputs.shape
+        outputs = torch.empty(batch, seq_len, self.hidden_size, dtype=inputs.dtype)
+        h = h0
+        for t in reversed(range(seq_len)):     <span class="c"># T-1, ..., 0</span>
+            z = (inputs[:, t] @ self.weight_ih[1].T + self.bias_ih[1]
+                 + h @ self.weight_hh[1].T + self.bias_hh[1])
+            h = z.clone()
+            h[z &lt; 0] = 0
+            outputs[:, t] = h                  <span class="c"># same position t</span>
+        return outputs
+    def forward(self, inputs, h0):             <span class="c"># h0: (2, N, H)</span>
+        fwd = self.left2right(inputs, h0[0])
+        bwd = self.right2left(inputs, h0[1])
+        return torch.cat((fwd, bwd), dim=2)    <span class="c"># (N, T, 2H)</span>
+
+x_seq = torch.randn(3, 6, 4, dtype=torch.double)            <span class="c"># (N, T, I), double like the weights</span>
+h0 = torch.zeros(2, 3, 5, dtype=torch.double)               <span class="c"># (2 directions, N, H)</span>
+print(RNN(4, 5)(x_seq, h0).shape)                            <span class="c"># torch.Size([3, 6, 10])</span></code></pre></div></div><h3 class="ci-sec" id="ci-8">8. Normalisation</h3><div class="ci-item" data-lk="2"><h4 class="ci-t">Final 2025 GroupNorm (one loop, over the groups) <span class="ci-b ci-p">likely</span></h4><p class="ci-n">Final 2025: reshape (N, C, …) to (N, G, C/G, …), normalise each group over everything except the batch, reshape back. There is no γ or β, so it matches nn.GroupNorm(G, C, affine=False).</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>class GroupNorm(torch.nn.Module):
+    def __init__(self, num_groups, num_channels, eps=1e-5):
+        super().__init__()
+        self.num_groups = num_groups
+        self.num_channels = num_channels
+        self.eps = eps
+    def forward(self, inputs):                                    <span class="c"># (N, C, *)</span>
+        n = inputs.shape[0]
+        cpg = self.num_channels // self.num_groups
+        x = inputs.reshape(n, self.num_groups, cpg, *inputs.shape[2:])   <span class="c"># (N, G, C/G, *)</span>
+        outputs = torch.empty_like(x)
+        dims = tuple(range(1, x.dim() - 1))                       <span class="c"># all but the batch</span>
+        for g in range(self.num_groups):
+            group = x[:, g]
+            mean = group.mean(dim=dims, keepdim=True)
+            var = group.var(dim=dims, keepdim=True, unbiased=False)
+            outputs[:, g] = (group - mean) / torch.sqrt(var + self.eps)
+        return outputs.reshape(inputs.shape)
+
+x_gn = torch.randn(2, 6, 4, 4)
+print(torch.allclose(GroupNorm(3, 6)(x_gn), nn.GroupNorm(3, 6, affine=False)(x_gn), atol=1e-5))   <span class="c"># True</span></code></pre></div></div><div class="ci-item" data-lk="3"><h4 class="ci-t">BatchNorm vs LayerNorm in one line (no γ, β) <span class="ci-b ci-u">not likely</span></h4><p class="ci-n">BatchNorm normalises each feature over the batch; LayerNorm each sample over its features.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>x = torch.randn(4, 3)                                            <span class="c"># (samples, features)</span>
 bn = (x - x.mean(0, keepdim=True)) / torch.sqrt(x.var(0, unbiased=False, keepdim=True) + 1e-5)
 ln = (x - x.mean(1, keepdim=True)) / torch.sqrt(x.var(1, unbiased=False, keepdim=True) + 1e-5)
 print(torch.allclose(bn, nn.BatchNorm1d(3, affine=False)(x), atol=1e-5),
-      torch.allclose(ln, nn.LayerNorm(3, elementwise_affine=False)(x), atol=1e-5))   <span class="c"># True True</span></code></pre></div></div><h3 class="ci-sec" id="ci-9">9. Attention (read the code)</h3><div class="ci-item" data-lk="2"><h4 class="ci-t">Scaled dot-product attention with a causal mask <span class="ci-b ci-p">likely</span></h4><p class="ci-n">Attention(Q, K, V) = softmax(Q×Kᵀ / √d_k + mask), V. Classmates expect reading questions, not implementing.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>def attention(Q, K, V, mask=None):               <span class="c"># Q, K, V: (..., T, d_k)</span>
+      torch.allclose(ln, nn.LayerNorm(3, elementwise_affine=False)(x), atol=1e-5))   <span class="c"># True True</span>
+<span class="c"># Layers: nn.BatchNorm1d(3), nn.BatchNorm2d(C), nn.LayerNorm(d), nn.GroupNorm(G, C)</span></code></pre></div></div><h3 class="ci-sec" id="ci-9">9. Attention (read the code)</h3><div class="ci-item" data-lk="2"><h4 class="ci-t">Scaled dot-product attention with a causal mask <span class="ci-b ci-p">likely</span></h4><p class="ci-n">Attention(Q, K, V) = softmax(Q×Kᵀ / √d_k + mask), V. Classmates expect reading questions, not implementing.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>def attention(Q, K, V, mask=None):               <span class="c"># Q, K, V: (..., T, d_k)</span>
     d_k = Q.shape[-1]
     scores = Q @ K.transpose(-2, -1) / d_k ** 0.5     <span class="c"># (..., T, T)</span>
     if mask is not None:
@@ -13595,7 +13903,95 @@ print(torch.allclose(bn, nn.BatchNorm1d(3, affine=False)(x), atol=1e-5),
 T = 5
 causal = torch.tril(torch.ones(T, T))                  <span class="c"># 1 = may look</span>
 out, A = attention(torch.randn(T, 8), torch.randn(T, 8), torch.randn(T, 8), causal)
-print(out.shape, A[0])                                 <span class="c"># (5, 8); row 0 only looks at token 0</span></code></pre></div></div><h3 class="ci-sec" id="ci-10">10. Bugs the exam asks you to fix</h3><div class="ci-item" data-lk="1"><h4 class="ci-t">Checklist <span class="ci-b ci-l">very likely</span></h4><p class="ci-n">Each one appeared in a test or the mock.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code><span class="c"># 1. Softmax at the end + CrossEntropyLoss      -&gt; remove the Softmax (the loss applies it)</span>
+print(out.shape, A[0])                                 <span class="c"># (5, 8); row 0 only looks at token 0</span></code></pre></div></div><div class="ci-item" data-lk="3"><h4 class="ci-t">Multi-head attention (course code) <span class="ci-b ci-u">not likely</span></h4><p class="ci-n">Each head works on d_k = d_model / h features: project, split into heads, attend, concatenate, project with W_o. kv=None is self-attention; kv=memory is cross-attention.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>class MultiHeadAttention(nn.Module):
+    def __init__(self, d_model, n_heads):
+        super().__init__()
+        assert d_model % n_heads == 0
+        self.h, self.d_k = n_heads, d_model // n_heads
+        self.W_q = nn.Linear(d_model, d_model)
+        self.W_k = nn.Linear(d_model, d_model)
+        self.W_v = nn.Linear(d_model, d_model)
+        self.W_o = nn.Linear(d_model, d_model)
+    def forward(self, X, kv=None, mask=None):          <span class="c"># X: (B, T_q, d_model)</span>
+        kv = X if kv is None else kv
+        B, T_q, _ = X.shape
+        T_k = kv.shape[1]
+        Q = self.W_q(X).view(B, T_q, self.h, self.d_k).transpose(1, 2)    <span class="c"># (B, h, T_q, d_k)</span>
+        K = self.W_k(kv).view(B, T_k, self.h, self.d_k).transpose(1, 2)
+        V = self.W_v(kv).view(B, T_k, self.h, self.d_k).transpose(1, 2)
+        scores = Q @ K.transpose(-2, -1) / self.d_k ** 0.5                 <span class="c"># (B, h, T_q, T_k)</span>
+        if mask is not None:
+            scores = scores.masked_fill(mask == 0, -1e9)
+        A = torch.softmax(scores, dim=-1)
+        out = (A @ V).transpose(1, 2).reshape(B, T_q, self.h * self.d_k)   <span class="c"># concatenate the heads</span>
+        return self.W_o(out)
+
+mha = MultiHeadAttention(d_model=16, n_heads=4)
+X_q, memory_kv = torch.randn(2, 5, 16), torch.randn(2, 7, 16)
+print(mha(X_q, mask=torch.tril(torch.ones(5, 5))).shape, mha(X_q, kv=memory_kv).shape)   <span class="c"># both (2, 5, 16)</span></code></pre></div></div><div class="ci-item" data-lk="3"><h4 class="ci-t">Encoder and decoder blocks (pre-norm, as in the slides) <span class="ci-b ci-u">not likely</span></h4><p class="ci-n">Pre-norm: each sublayer is X + sublayer(LayerNorm(X)). The decoder adds masked self-attention and cross-attention, with Q from the decoder and K, V from the encoder&#x27;s memory.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>class EncoderBlock(nn.Module):
+    def __init__(self, d_model, n_heads, d_ff):
+        super().__init__()
+        self.attn = MultiHeadAttention(d_model, n_heads)
+        self.ff1 = nn.Linear(d_model, d_ff)
+        self.relu = nn.ReLU()
+        self.ff2 = nn.Linear(d_ff, d_model)
+        self.n1, self.n2 = nn.LayerNorm(d_model), nn.LayerNorm(d_model)
+    def forward(self, X):
+        X = X + self.attn(self.n1(X))                       <span class="c"># residual around the attention</span>
+        X = X + self.ff2(self.relu(self.ff1(self.n2(X))))   <span class="c"># residual around the FFN</span>
+        return X
+
+class DecoderBlock(nn.Module):
+    def __init__(self, d_model, n_heads, d_ff):
+        super().__init__()
+        self.self_attn = MultiHeadAttention(d_model, n_heads)
+        self.cross_attn = MultiHeadAttention(d_model, n_heads)
+        self.ff1 = nn.Linear(d_model, d_ff)
+        self.relu = nn.ReLU()
+        self.ff2 = nn.Linear(d_ff, d_model)
+        self.n1, self.n2, self.n3 = (nn.LayerNorm(d_model) for _ in range(3))
+    def forward(self, X, memory, causal_mask):
+        X = X + self.self_attn(self.n1(X), mask=causal_mask)   <span class="c"># 1. looks only back</span>
+        X = X + self.cross_attn(self.n2(X), kv=memory)         <span class="c"># 2. Q from the decoder, K/V from the encoder</span>
+        X = X + self.ff2(self.relu(self.ff1(self.n3(X))))      <span class="c"># 3. feed-forward</span>
+        return X
+
+memory = EncoderBlock(16, 4, 32)(torch.randn(2, 7, 16))                    <span class="c"># encoder output (B, T_src, d)</span>
+print(DecoderBlock(16, 4, 32)(torch.randn(2, 5, 16), memory, torch.tril(torch.ones(5, 5))).shape)   <span class="c"># (2, 5, 16)</span>
+print(sum(p.numel() for p in EncoderBlock(256, 4, 512).parameters()))      <span class="c"># 527104 = 263168 + 262912 + 1024</span></code></pre></div></div><div class="ci-item" data-lk="3"><h4 class="ci-t">Embedding + position and training with teacher forcing <span class="ci-b ci-u">not likely</span></h4><p class="ci-n">Teacher forcing: the decoder reads tgt[:, :-1] and is scored against tgt[:, 1:], the same sequence one step ahead. The loss is CrossEntropy over every position, after reshaping to (B×T, V) and (B×T,).</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>vocab_size, d_model, maxlen = 20, 16, 50
+ids = torch.randint(0, vocab_size, (4, 7))          <span class="c"># (B, T) token ids</span>
+
+tok = nn.Embedding(vocab_size, d_model)
+pos = nn.Embedding(maxlen, d_model)                 <span class="c"># learned position</span>
+T = ids.shape[1]
+X = tok(ids) + pos(torch.arange(T))                 <span class="c"># (B, T, d_model)</span>
+
+class Seq2Seq(nn.Module):                           <span class="c"># small encoder-decoder so the loop runs</span>
+    def __init__(self):
+        super().__init__()
+        self.tok = tok
+        self.pos = pos
+        self.encoder = EncoderBlock(d_model, 4, 32)
+        self.decoder = DecoderBlock(d_model, 4, 32)
+        self.out = nn.Linear(d_model, vocab_size)
+    def embed(self, ids):
+        return self.tok(ids) + self.pos(torch.arange(ids.shape[1]))
+    def forward(self, src, tgt_in):
+        T = tgt_in.shape[1]
+        memory = self.encoder(self.embed(src))
+        h = self.decoder(self.embed(tgt_in), memory, torch.tril(torch.ones(T, T)))
+        return self.out(h)                          <span class="c"># (B, T, V)</span>
+
+model = Seq2Seq()
+loss_fn = nn.CrossEntropyLoss()
+opt = optim.Adam(model.parameters(), lr=1e-3)
+loader = DataLoader(TensorDataset(ids, ids), batch_size=2)   <span class="c"># (src, tgt) pairs: a copy task</span>
+
+for src, tgt in loader:
+    logits = model(src, tgt[:, :-1])                <span class="c"># (B, T-1, V)</span>
+    loss = loss_fn(logits.reshape(-1, logits.size(-1)), tgt[:, 1:].reshape(-1))
+    opt.zero_grad(); loss.backward(); opt.step()
+print(X.shape, logits.shape, round(loss.item(), 3))   <span class="c"># (4, 7, 16) (2, 6, 20)</span></code></pre></div></div><h3 class="ci-sec" id="ci-10">10. Bugs the exam asks you to fix</h3><div class="ci-item" data-lk="1"><h4 class="ci-t">Checklist <span class="ci-b ci-l">very likely</span></h4><p class="ci-n">Each one appeared in a test or the mock.</p><div class="codewrap"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code><span class="c"># 1. Softmax at the end + CrossEntropyLoss      -&gt; remove the Softmax (the loss applies it)</span>
 <span class="c"># 2. Missing optimizer.zero_grad()              -&gt; gradients accumulate</span>
 <span class="c"># 3. optimizer.step() before loss.backward()    -&gt; backward() ALWAYS before step()</span>
 <span class="c"># 4. model.eval() while training / train() while validating</span>
