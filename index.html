@@ -1519,10 +1519,10 @@ test_loader  = DataLoader(test_dataset,  batch_size=32, shuffle=#C)</code></pre>
   <p class="stem">This CNN should classify RGB 64 × 64 images into 10 classes with CrossEntropyLoss, but contains several errors. Identify them, correct them and explain each change.</p>
   <pre><code>model = nn.Sequential(
     nn.Conv2d(3, 16, kernel_size=3, padding=1), nn.ReLU(), nn.MaxPool2d(2),
-    <span class="bad">nn.Conv2d(8, 32, kernel_size=3, padding=1)</span>, nn.ReLU(), nn.MaxPool2d(2),
+    nn.Conv2d(8, 32, kernel_size=3, padding=1), nn.ReLU(), nn.MaxPool2d(2),
     nn.Flatten(),
-    <span class="bad">nn.Linear(32 * 8 * 8, 10)</span>,
-    <span class="bad">nn.Softmax(dim=1)</span>)
+    nn.Linear(32 * 8 * 8, 10),
+    nn.Softmax(dim=1))
 x = torch.randn(8, 3, 64, 64); y = torch.randint(0, 10, (8,))</code></pre>
   <div class="why ans">
     <ol class="plain" style="padding-left:1.2em">
@@ -1654,11 +1654,11 @@ x = torch.randn(8, 3, 64, 64)</code></pre>
   <pre><code>model = models.resnet18(weights=models.ResNet18_Weights.DEFAULT)
 for param in model.parameters():          <span class="c"># freeze pretrained layers</span>
     param.requires_grad = False
-model.fc = <span class="bad">nn.Linear(1000, 4)</span>              <span class="c"># replace classifier</span>
-for param in model.<span class="bad">layer3</span>.parameters():   <span class="c"># unfreeze last block</span>
+model.fc = nn.Linear(1000, 4)              <span class="c"># replace classifier</span>
+for param in model.layer3.parameters():   <span class="c"># unfreeze last block</span>
     param.requires_grad = True
-optimizer = torch.optim.Adam(<span class="bad">model.layer4.parameters()</span>, lr=0.001)
-<span class="bad">model.eval()</span>                              <span class="c"># training</span></code></pre>
+optimizer = torch.optim.Adam(model.layer4.parameters(), lr=0.001)
+model.eval()                              <span class="c"># training</span></code></pre>
   
   <div class="why ans">
     <ol class="plain" style="padding-left:1.2em">
