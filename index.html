@@ -11003,49 +11003,49 @@ F.scaled_dot_product_attention(Q, K, V) gives the same Z</pre></div><p class="as
   <text x="365" y="34" text-anchor="middle" font-size="11" fill="#1f7a4d">residual</text>
   <text x="138" y="122" text-anchor="middle" font-size="11" fill="#b8460f">tokens exchange info</text>
   <text x="355" y="122" text-anchor="middle" font-size="11" fill="#b8460f">each token alone</text>
-</svg><figcaption>One encoder block: self-attention lets tokens exchange information, the FFN works on each token alone, and each sub-layer is wrapped in a residual plus LayerNorm; the shape stays (B, T, d).</figcaption></figure><figure class="fig-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 512" width="560" role="img" aria-label="Encoder shapes in the slides’ notation, for one sentence of T_src = 10 tokens, d_model = 512, h = 8 heads of d_k = 64 and d_ff = 2048. Every block keeps (T_src, d_model); the shape only changes inside attention (h heads, (T_src, T_src) scores) and inside the feed-forward (d_ff). With a batch, B goes in front of every shape." font-family="Inter, sans-serif">
+</svg><figcaption>One encoder block: self-attention lets tokens exchange information, the FFN works on each token alone, and each sub-layer is wrapped in a residual plus LayerNorm; the shape stays (B, T, d).</figcaption></figure><figure class="fig-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 498" width="580" role="img" aria-label="Encoder shapes for B = 2 sentences of S = 10 source tokens, d = 512, h = 8 heads of d_k = 64 and d_ff = 2048. Every block keeps (B, S, d); the shape only changes inside attention (h heads, (S, S) scores per head) and inside the feed-forward (d_ff). The slides write the same shapes without B, with T_src for S." font-family="Inter, sans-serif">
   <defs><marker id="u8-encmap-m1" viewBox="0 0 10 8" refX="10" refY="4" markerWidth="6.6" markerHeight="5.28" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,4 L0,8 z" fill="#576274"/></marker></defs>
-  <rect x="20" y="16" width="280" height="28" rx="6" fill="#e8eefc" stroke="#2f5bd3" stroke-width="1.2"/>
-  <text x="160.0" y="34" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">source ids</text>
-  <line x1="160.0" y1="44" x2="160.0" y2="69" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-encmap-m1)"/>
-  <text x="168.0" y="62" text-anchor="start" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">(T_src,) = (10,)</text>
-  <rect x="20" y="70" width="280" height="28" rx="6" fill="#fbece3" stroke="#b8460f" stroke-width="1.2"/>
-  <text x="160.0" y="88" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Embedding + positional encoding</text>
-  <line x1="160.0" y1="98" x2="160.0" y2="145" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-encmap-m1)"/>
-  <text x="168.0" y="124" text-anchor="start" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">(T_src, d_model) = (10, 512)</text>
-  <rect x="20" y="146" width="280" height="54" rx="6" fill="#fbece3" stroke="#b8460f" stroke-width="1.2"/>
-  <text x="160.0" y="164" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Multi-head self-attention</text>
-  <text x="160.0" y="179" text-anchor="middle" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">heads (h, T_src, d_k) = (8, 10, 64)</text>
-  <text x="160.0" y="193" text-anchor="middle" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">scores (h, T_src, T_src) = (8, 10, 10)</text>
-  <line x1="160.0" y1="200" x2="160.0" y2="225" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-encmap-m1)"/>
-  <text x="168.0" y="218" text-anchor="start" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">(T_src, d_model)</text>
-  <rect x="20" y="226" width="280" height="28" rx="6" fill="#f4f6f9" stroke="#dde2ea" stroke-width="1.2"/>
-  <text x="160.0" y="244" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Add &amp; Norm</text>
-  <line x1="160.0" y1="254" x2="160.0" y2="279" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-encmap-m1)"/>
-  <rect x="20" y="280" width="280" height="40" rx="6" fill="#fbece3" stroke="#b8460f" stroke-width="1.2"/>
-  <text x="160.0" y="298" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Feed-forward</text>
-  <text x="160.0" y="313" text-anchor="middle" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">inside (T_src, d_ff) = (10, 2048)</text>
-  <line x1="160.0" y1="320" x2="160.0" y2="345" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-encmap-m1)"/>
-  <text x="168.0" y="338" text-anchor="start" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">(T_src, d_model)</text>
-  <rect x="20" y="346" width="280" height="28" rx="6" fill="#f4f6f9" stroke="#dde2ea" stroke-width="1.2"/>
-  <text x="160.0" y="364" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Add &amp; Norm</text>
-  <line x1="160.0" y1="374" x2="160.0" y2="421" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-encmap-m1)"/>
-  <text x="168.0" y="400" text-anchor="start" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">after N layers</text>
-  <rect x="20" y="422" width="280" height="40" rx="6" fill="#e8eefc" stroke="#2f5bd3" stroke-width="1.2"/>
-  <text x="160.0" y="440" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">memory = encoder output</text>
-  <text x="160.0" y="455" text-anchor="middle" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">(T_src, d_model) = (10, 512)</text>
-  <rect x="10" y="132" width="540" height="252" rx="6" fill="none" stroke="#576274" stroke-width="1" stroke-dasharray="5 4"/>
-  <text x="540" y="150" text-anchor="end" font-size="11.5" fill="#576274" font-weight="600">× N layers</text>
-  <text x="330" y="22" text-anchor="start" font-size="10.5" fill="#576274" font-family="JetBrains Mono, monospace">T_src = 10 source tokens</text>
-  <text x="330" y="37" text-anchor="start" font-size="10.5" fill="#576274" font-family="JetBrains Mono, monospace">d_model = 512, h = 8, d_k = 64</text>
-  <text x="330" y="52" text-anchor="start" font-size="10.5" fill="#576274" font-family="JetBrains Mono, monospace">d_ff = 2048</text>
-  <text x="312" y="170" text-anchor="start" font-size="11" fill="#576274">padding mask only,</text>
-  <text x="312" y="185" text-anchor="start" font-size="11" fill="#576274">no causal mask</text>
-  <text x="312" y="244" text-anchor="start" font-size="11" fill="#576274">residual + LayerNorm</text>
-  <text x="312" y="298" text-anchor="start" font-size="11" fill="#576274">Linear → ReLU → Linear</text>
+  <rect x="20" y="16" width="300" height="28" rx="6" fill="#e8eefc" stroke="#2f5bd3" stroke-width="1.2"/>
+  <text x="170.0" y="34" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">source ids</text>
+  <line x1="170.0" y1="44" x2="170.0" y2="69" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-encmap-m1)"/>
+  <text x="178.0" y="62" text-anchor="start" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">(B, S) = (2, 10)</text>
+  <rect x="20" y="70" width="300" height="28" rx="6" fill="#fbece3" stroke="#b8460f" stroke-width="1.2"/>
+  <text x="170.0" y="88" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Embedding + positional encoding</text>
+  <line x1="170.0" y1="98" x2="170.0" y2="145" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-encmap-m1)"/>
+  <text x="178.0" y="124" text-anchor="start" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">(B, S, d) = (2, 10, 512)</text>
+  <rect x="20" y="146" width="300" height="54" rx="6" fill="#fbece3" stroke="#b8460f" stroke-width="1.2"/>
+  <text x="170.0" y="164" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Multi-head self-attention</text>
+  <text x="170.0" y="179" text-anchor="middle" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">heads (B, h, S, d_k) = (2, 8, 10, 64)</text>
+  <text x="170.0" y="193" text-anchor="middle" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">scores (B, h, S, S) = (2, 8, 10, 10)</text>
+  <line x1="170.0" y1="200" x2="170.0" y2="225" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-encmap-m1)"/>
+  <text x="178.0" y="218" text-anchor="start" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">(B, S, d)</text>
+  <rect x="20" y="226" width="300" height="28" rx="6" fill="#f4f6f9" stroke="#dde2ea" stroke-width="1.2"/>
+  <text x="170.0" y="244" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Add &amp; Norm</text>
+  <line x1="170.0" y1="254" x2="170.0" y2="279" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-encmap-m1)"/>
+  <rect x="20" y="280" width="300" height="40" rx="6" fill="#fbece3" stroke="#b8460f" stroke-width="1.2"/>
+  <text x="170.0" y="298" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Feed-forward</text>
+  <text x="170.0" y="313" text-anchor="middle" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">inside (B, S, d_ff) = (2, 10, 2048)</text>
+  <line x1="170.0" y1="320" x2="170.0" y2="345" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-encmap-m1)"/>
+  <text x="178.0" y="338" text-anchor="start" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">(B, S, d)</text>
+  <rect x="20" y="346" width="300" height="28" rx="6" fill="#f4f6f9" stroke="#dde2ea" stroke-width="1.2"/>
+  <text x="170.0" y="364" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Add &amp; Norm</text>
+  <line x1="170.0" y1="374" x2="170.0" y2="421" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-encmap-m1)"/>
+  <text x="178.0" y="400" text-anchor="start" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">after N layers</text>
+  <rect x="20" y="422" width="300" height="40" rx="6" fill="#e8eefc" stroke="#2f5bd3" stroke-width="1.2"/>
+  <text x="170.0" y="440" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">memory = encoder output</text>
+  <text x="170.0" y="455" text-anchor="middle" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">(B, S, d) = (2, 10, 512)</text>
+  <rect x="10" y="132" width="560" height="252" rx="6" fill="none" stroke="#576274" stroke-width="1" stroke-dasharray="5 4"/>
+  <text x="560" y="150" text-anchor="end" font-size="11.5" fill="#576274" font-weight="600">× N layers</text>
+  <text x="360" y="22" text-anchor="start" font-size="10.5" fill="#576274" font-family="JetBrains Mono, monospace">B = 2 sentences, S = 10 tokens</text>
+  <text x="360" y="37" text-anchor="start" font-size="10.5" fill="#576274" font-family="JetBrains Mono, monospace">d = 512, h = 8, d_k = 64</text>
+  <text x="360" y="52" text-anchor="start" font-size="10.5" fill="#576274" font-family="JetBrains Mono, monospace">d_ff = 2048</text>
+  <text x="332" y="170" text-anchor="start" font-size="11" fill="#576274">padding mask only,</text>
+  <text x="332" y="185" text-anchor="start" font-size="11" fill="#576274">no causal mask</text>
+  <text x="332" y="244" text-anchor="start" font-size="11" fill="#576274">residual + LayerNorm</text>
+  <text x="332" y="298" text-anchor="start" font-size="11" fill="#576274">Linear → ReLU → Linear</text>
   <text x="20" y="484" text-anchor="start" font-size="11" fill="#576274">→ K and V of every decoder cross-attention, computed once per sentence</text>
 </svg>
-<figcaption>Encoder shapes in the slides’ notation, for one sentence of T_src = 10 tokens, d_model = 512, h = 8 heads of d_k = 64 and d_ff = 2048. Every block keeps (T_src, d_model); the shape only changes inside attention (h heads, (T_src, T_src) scores) and inside the feed-forward (d_ff). With a batch, B goes in front of every shape.</figcaption></figure><div class="how"><p>x (B, T, d) enters self-attention, where every token mixes in information from the others. The residual adds the input back, so token information is never lost and gradients have a direct path.</p><p>LayerNorm rescales each token’s d numbers to mean 0 and variance 1 (then γ, β), keeping deep stacks stable. The FFN (d → d_ff → d) then processes each token alone, adding computation after the mixing.</p><p>A second residual and LayerNorm return (B, T, d) again, so N identical blocks can stack.</p></div><details class="trap-more"><summary>Exam trap</summary><p class="trap">Only attention moves information between positions; FFN, LayerNorm and the head act per token. Post-norm (paper, Lab 7, <b>our script</b>): x ← LayerNorm(x + Sublayer(x)). Pre-norm (slides’ code, modern LLMs): x ← x + Sublayer(LayerNorm(x)).</p></details><div class="analogy" id="u8-t13-analogy"><p class="an-t">Analogy: the meeting, then desk work</p><p><b>Self-attention is the meeting:</b> information moves between tokens. <b>The feed-forward layer is desk work:</b> each person goes back to their desk and thinks alone (the same MLP on every token, separately). <b>The residual is keeping your own notes:</b> x + attention(x) adds what you heard to what you already knew instead of replacing it. Stack N blocks and you get N rounds of meeting and desk work.</p></div><div class="more"><ul class="tight"><li>LayerNorm(x) = γ ⊙ (x − μ) / √(σ² + ε) + β: μ and σ² over the d<sub>model</sub> features of ONE token; γ, β learned (2d parameters). Example: [1, 2, 3, 6] → [-1.069, -0.535, 0.0, 1.604].</li><li>FFN(x) = W<sub>2</sub> ReLU(W<sub>1</sub> x + b<sub>1</sub>) + b<sub>2</sub>: d → d<sub>ff</sub> → d, the same weights at every position.</li></ul><div class="tbl"><table><thead><tr><th></th><th>LayerNorm (Transformers)</th><th>BatchNorm (CNNs)</th></tr></thead><tbody><tr><td>Statistics over</td><td>features of one token</td><td>the batch, per channel</td></tr><tr><td>Depends on batch / padding</td><td>no</td><td>yes</td></tr><tr><td>Train vs eval</td><td>identical</td><td>batch vs running stats</td></tr></tbody></table></div></div><p class="bite-links"><b>Practise it, bite-size code:</b> <button type="button" onclick="window.prOpenCard &amp;&amp; prOpenCard('b8-layernorm')">LayerNorm by hand (per token)</button><button type="button" onclick="window.prOpenCard &amp;&amp; prOpenCard('b8-block')">Encoder block forward: attention, add &amp; norm, FFN</button></p><p class="links"><b>Builds on:</b> <a href="#u8-t12">8.6.1</a> for its input and <a href="#u6-t6">6.2.1 LayerNorm</a> for the Norm; the Add is the ResNet skip connection of <a href="#u5-t11">5.6.1</a>, and the FFN is the MLP of <a href="#u23-t3">2.3.2</a>. <b>Leads to:</b> <a href="#u8-t18">8.8.1 Decoder block</a>, the same block plus a causal mask and cross-attention.</p></div><div class="chapter-h" id="ch-8-8"><span class="cn">8.8</span><h3 class="ch-t">Decoder block and cross-attention</h3><p>The decoder adds a causal mask and reads the encoder through cross-attention. After the training chapters, 8.11.1 writes every block in PyTorch.</p></div><div class="step" id="u8-t18"><h3><span class="n">8.8.1</span>The decoder block </h3><div class="kp"><p>The decoder block reuses the encoder block, with a mask and one extra attention. The decoder block = masked self-attention, cross-attention to the encoder, then FFN, each with Add &amp; Norm. Its input is the target shifted right; its output goes through Linear + softmax to next-token probabilities.</p></div><figure class="fig-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 470" width="700" role="img" aria-label="Encoder block and decoder block side by side. Encoder: input embeddings plus positions, multi-head self-attention, Add and Norm, feed-forward, Add and Norm, repeated N times, giving the memory. Decoder: target shifted right plus positions, masked multi-head self-attention, Add and Norm, cross-attention with queries from the decoder and keys and values from the encoder memory, Add and Norm, feed-forward, Add and Norm, repeated N times, then a linear layer and softmax." font-family="Inter, sans-serif">
+<figcaption>Encoder shapes for B = 2 sentences of S = 10 source tokens, d = 512, h = 8 heads of d_k = 64 and d_ff = 2048. Every block keeps (B, S, d); the shape only changes inside attention (h heads, (S, S) scores per head) and inside the feed-forward (d_ff). The slides write the same shapes without B, with T_src for S.</figcaption></figure><div class="how"><p>x (B, T, d) enters self-attention, where every token mixes in information from the others. The residual adds the input back, so token information is never lost and gradients have a direct path.</p><p>LayerNorm rescales each token’s d numbers to mean 0 and variance 1 (then γ, β), keeping deep stacks stable. The FFN (d → d_ff → d) then processes each token alone, adding computation after the mixing.</p><p>A second residual and LayerNorm return (B, T, d) again, so N identical blocks can stack.</p></div><details class="trap-more"><summary>Exam trap</summary><p class="trap">Only attention moves information between positions; FFN, LayerNorm and the head act per token. Post-norm (paper, Lab 7, <b>our script</b>): x ← LayerNorm(x + Sublayer(x)). Pre-norm (slides’ code, modern LLMs): x ← x + Sublayer(LayerNorm(x)).</p></details><div class="analogy" id="u8-t13-analogy"><p class="an-t">Analogy: the meeting, then desk work</p><p><b>Self-attention is the meeting:</b> information moves between tokens. <b>The feed-forward layer is desk work:</b> each person goes back to their desk and thinks alone (the same MLP on every token, separately). <b>The residual is keeping your own notes:</b> x + attention(x) adds what you heard to what you already knew instead of replacing it. Stack N blocks and you get N rounds of meeting and desk work.</p></div><div class="more"><ul class="tight"><li>LayerNorm(x) = γ ⊙ (x − μ) / √(σ² + ε) + β: μ and σ² over the d<sub>model</sub> features of ONE token; γ, β learned (2d parameters). Example: [1, 2, 3, 6] → [-1.069, -0.535, 0.0, 1.604].</li><li>FFN(x) = W<sub>2</sub> ReLU(W<sub>1</sub> x + b<sub>1</sub>) + b<sub>2</sub>: d → d<sub>ff</sub> → d, the same weights at every position.</li></ul><div class="tbl"><table><thead><tr><th></th><th>LayerNorm (Transformers)</th><th>BatchNorm (CNNs)</th></tr></thead><tbody><tr><td>Statistics over</td><td>features of one token</td><td>the batch, per channel</td></tr><tr><td>Depends on batch / padding</td><td>no</td><td>yes</td></tr><tr><td>Train vs eval</td><td>identical</td><td>batch vs running stats</td></tr></tbody></table></div></div><p class="bite-links"><b>Practise it, bite-size code:</b> <button type="button" onclick="window.prOpenCard &amp;&amp; prOpenCard('b8-layernorm')">LayerNorm by hand (per token)</button><button type="button" onclick="window.prOpenCard &amp;&amp; prOpenCard('b8-block')">Encoder block forward: attention, add &amp; norm, FFN</button></p><p class="links"><b>Builds on:</b> <a href="#u8-t12">8.6.1</a> for its input and <a href="#u6-t6">6.2.1 LayerNorm</a> for the Norm; the Add is the ResNet skip connection of <a href="#u5-t11">5.6.1</a>, and the FFN is the MLP of <a href="#u23-t3">2.3.2</a>. <b>Leads to:</b> <a href="#u8-t18">8.8.1 Decoder block</a>, the same block plus a causal mask and cross-attention.</p></div><div class="chapter-h" id="ch-8-8"><span class="cn">8.8</span><h3 class="ch-t">Decoder block and cross-attention</h3><p>The decoder adds a causal mask and reads the encoder through cross-attention. After the training chapters, 8.11.1 writes every block in PyTorch.</p></div><div class="step" id="u8-t18"><h3><span class="n">8.8.1</span>The decoder block </h3><div class="kp"><p>The decoder block reuses the encoder block, with a mask and one extra attention. The decoder block = masked self-attention, cross-attention to the encoder, then FFN, each with Add &amp; Norm. Its input is the target shifted right; its output goes through Linear + softmax to next-token probabilities.</p></div><figure class="fig-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 470" width="700" role="img" aria-label="Encoder block and decoder block side by side. Encoder: input embeddings plus positions, multi-head self-attention, Add and Norm, feed-forward, Add and Norm, repeated N times, giving the memory. Decoder: target shifted right plus positions, masked multi-head self-attention, Add and Norm, cross-attention with queries from the decoder and keys and values from the encoder memory, Add and Norm, feed-forward, Add and Norm, repeated N times, then a linear layer and softmax." font-family="Inter, sans-serif">
 <defs><marker id="u8-a4" viewBox="0 0 10 8" refX="10" refY="4" markerWidth="7.5" markerHeight="6.0" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,4 L0,8 z" fill="#576274"/></marker></defs>
 <text x="155.0" y="18" text-anchor="middle" font-size="13.5" font-weight="700" fill="#17202e">Encoder block</text>
 <text x="535.0" y="18" text-anchor="middle" font-size="13.5" font-weight="700" fill="#17202e">Decoder block</text>
@@ -11088,67 +11088,75 @@ F.scaled_dot_product_attention(Q, K, V) gives the same Z</pre></div><p class="as
 <path d="M535.0,278.0 L656,278.0 L656,346.0 L652,346.0" fill="none" stroke="#1f7a4d" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#u8-a4)"/>
 <text x="40" y="430" font-size="11" fill="#576274">Encoder: no causal mask (sees the whole source).</text>
 <text x="40" y="448" font-size="11" fill="#576274">Green dashed = residual into each Add &amp; Norm.</text>
-</svg><figcaption>Encoder vs decoder: the decoder adds masked self-attention and cross-attention (K, V from the encoder memory); every sub-layer has a residual + LayerNorm.</figcaption></figure><figure class="fig-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 708" width="640" role="img" aria-label="Decoder shapes in the same notation, with T_tgt = 7 target tokens. Masked self-attention scores are (h, T_tgt, T_tgt); cross-attention scores are (h, T_tgt, T_src), with Q from the decoder and K, V from the encoder memory. The output is (T_tgt, tgt_vocab): training grades every position at once, inference keeps only the last." font-family="Inter, sans-serif">
-  <defs><marker id="u8-decmap-m1" viewBox="0 0 10 8" refX="10" refY="4" markerWidth="6.3" markerHeight="5.04" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,4 L0,8 z" fill="#576274"/></marker></defs>
-  <rect x="20" y="16" width="280" height="28" rx="6" fill="#e8eefc" stroke="#2f5bd3" stroke-width="1.2"/>
-  <text x="160.0" y="34" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">target ids, shifted right</text>
-  <line x1="160.0" y1="44" x2="160.0" y2="69" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-decmap-m1)"/>
-  <text x="168.0" y="62" text-anchor="start" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">(T_tgt,) = (7,)</text>
-  <rect x="20" y="70" width="280" height="28" rx="6" fill="#fbece3" stroke="#b8460f" stroke-width="1.2"/>
-  <text x="160.0" y="88" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Embedding + positional encoding</text>
-  <line x1="160.0" y1="98" x2="160.0" y2="145" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-decmap-m1)"/>
-  <text x="168.0" y="124" text-anchor="start" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">(T_tgt, d_model) = (7, 512)</text>
-  <rect x="20" y="146" width="280" height="54" rx="6" fill="#fbece3" stroke="#b8460f" stroke-width="1.2"/>
-  <text x="160.0" y="164" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Masked multi-head self-attention</text>
-  <text x="160.0" y="179" text-anchor="middle" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">causal mask: no future tokens</text>
-  <text x="160.0" y="193" text-anchor="middle" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">scores (h, T_tgt, T_tgt) = (8, 7, 7)</text>
-  <line x1="160.0" y1="200" x2="160.0" y2="225" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-decmap-m1)"/>
-  <text x="168.0" y="218" text-anchor="start" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">(T_tgt, d_model)</text>
-  <rect x="20" y="226" width="280" height="28" rx="6" fill="#f4f6f9" stroke="#dde2ea" stroke-width="1.2"/>
-  <text x="160.0" y="244" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Add &amp; Norm</text>
-  <line x1="160.0" y1="254" x2="160.0" y2="279" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-decmap-m1)"/>
-  <rect x="20" y="280" width="280" height="40" rx="6" fill="#fbece3" stroke="#b8460f" stroke-width="1.2"/>
-  <text x="160.0" y="298" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Cross-attention, Q from here</text>
-  <text x="160.0" y="313" text-anchor="middle" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">scores (h, T_tgt, T_src) = (8, 7, 10)</text>
-  <line x1="160.0" y1="320" x2="160.0" y2="345" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-decmap-m1)"/>
-  <text x="168.0" y="338" text-anchor="start" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">(T_tgt, d_model)</text>
-  <rect x="20" y="346" width="280" height="28" rx="6" fill="#f4f6f9" stroke="#dde2ea" stroke-width="1.2"/>
-  <text x="160.0" y="364" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Add &amp; Norm</text>
-  <line x1="160.0" y1="374" x2="160.0" y2="399" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-decmap-m1)"/>
-  <rect x="20" y="400" width="280" height="40" rx="6" fill="#fbece3" stroke="#b8460f" stroke-width="1.2"/>
-  <text x="160.0" y="418" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Feed-forward</text>
-  <text x="160.0" y="433" text-anchor="middle" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">inside (T_tgt, d_ff) = (7, 2048)</text>
-  <line x1="160.0" y1="440" x2="160.0" y2="465" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-decmap-m1)"/>
-  <text x="168.0" y="458" text-anchor="start" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">(T_tgt, d_model)</text>
-  <rect x="20" y="466" width="280" height="28" rx="6" fill="#f4f6f9" stroke="#dde2ea" stroke-width="1.2"/>
-  <text x="160.0" y="484" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Add &amp; Norm</text>
-  <line x1="160.0" y1="494" x2="160.0" y2="541" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-decmap-m1)"/>
-  <text x="168.0" y="520" text-anchor="start" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">after N layers</text>
-  <rect x="20" y="542" width="280" height="28" rx="6" fill="#fbece3" stroke="#b8460f" stroke-width="1.2"/>
-  <text x="160.0" y="560" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Linear d_model → tgt_vocab</text>
-  <line x1="160.0" y1="570" x2="160.0" y2="609" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-decmap-m1)"/>
-  <text x="168.0" y="588" text-anchor="start" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">logits (T_tgt, tgt_vocab) = (7, 6000)</text>
-  <rect x="20" y="610" width="280" height="40" rx="6" fill="#e8eefc" stroke="#2f5bd3" stroke-width="1.2"/>
-  <text x="160.0" y="628" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">training: CrossEntropyLoss</text>
-  <text x="160.0" y="643" text-anchor="middle" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">vs targets (T_tgt,) = (7,)</text>
-  <rect x="10" y="132" width="340" height="372" rx="6" fill="none" stroke="#576274" stroke-width="1" stroke-dasharray="5 4"/>
-  <text x="358" y="150" text-anchor="start" font-size="11.5" fill="#576274" font-weight="600">× N layers</text>
-  <text x="360" y="22" text-anchor="start" font-size="10.5" fill="#576274" font-family="JetBrains Mono, monospace">T_tgt = 7, T_src = 10</text>
-  <text x="360" y="37" text-anchor="start" font-size="10.5" fill="#576274" font-family="JetBrains Mono, monospace">d_model = 512, h = 8, d_k = 64</text>
-  <text x="360" y="52" text-anchor="start" font-size="10.5" fill="#576274" font-family="JetBrains Mono, monospace">d_ff = 2048, tgt_vocab = 6000</text>
-  <rect x="400" y="279.0" width="220" height="40" rx="6" fill="#e8eefc" stroke="#2f5bd3" stroke-width="1.2"/>
-  <text x="510.0" y="297.0" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">encoder memory</text>
-  <text x="510.0" y="312.0" text-anchor="middle" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">(T_src, d_model) = (10, 512)</text>
-  <line x1="400" y1="300.0" x2="301" y2="300.0" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-decmap-m1)"/>
-  <text x="375" y="294.0" text-anchor="middle" font-size="11" fill="#576274" font-weight="600">K, V</text>
-  <path d="M300,556.0 H490 V609" fill="none" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-decmap-m1)"/>
-  <rect x="360" y="610" width="260" height="40" rx="6" fill="#e8eefc" stroke="#2f5bd3" stroke-width="1.2"/>
-  <text x="490.0" y="628" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">inference: keep logits[-1]</text>
-  <text x="490.0" y="643" text-anchor="middle" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">(tgt_vocab,) → next token</text>
-  <text x="20" y="672" text-anchor="start" font-size="11" fill="#576274">all T_tgt positions graded in one pass</text>
-  <text x="360" y="672" text-anchor="start" font-size="11" fill="#576274">T_tgt grows by 1 per step, until &lt;EOS&gt;</text>
+</svg><figcaption>Encoder vs decoder: the decoder adds masked self-attention and cross-attention (K, V from the encoder memory); every sub-layer has a residual + LayerNorm.</figcaption></figure><figure class="fig-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 714" width="840" role="img" aria-label="Decoder shapes for B = 2 sentences of T = 7 target tokens, reading a memory of S = 10 source tokens. Masked self-attention scores are (B, h, T, T); cross-attention scores are (B, h, T, S), with Q from the decoder and K, V from the encoder memory. Every block keeps (B, T, d); the output is (B, T, V): training grades every position at once, inference keeps only the last. The slides drop B and write T_tgt for T, T_src for S." font-family="Inter, sans-serif">
+  <defs><marker id="u8-decmap-m1" viewBox="0 0 10 8" refX="10" refY="4" markerWidth="6.6" markerHeight="5.28" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,4 L0,8 z" fill="#576274"/></marker></defs>
+  <rect x="20" y="16" width="300" height="28" rx="6" fill="#e8eefc" stroke="#2f5bd3" stroke-width="1.2"/>
+  <text x="170.0" y="34" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">target ids, shifted right</text>
+  <line x1="170.0" y1="44" x2="170.0" y2="69" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-decmap-m1)"/>
+  <text x="178.0" y="62" text-anchor="start" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">(B, T) = (2, 7)</text>
+  <rect x="20" y="70" width="300" height="28" rx="6" fill="#fbece3" stroke="#b8460f" stroke-width="1.2"/>
+  <text x="170.0" y="88" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Embedding + positional encoding</text>
+  <line x1="170.0" y1="98" x2="170.0" y2="145" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-decmap-m1)"/>
+  <text x="178.0" y="124" text-anchor="start" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">(B, T, d) = (2, 7, 512)</text>
+  <rect x="20" y="146" width="300" height="54" rx="6" fill="#fbece3" stroke="#b8460f" stroke-width="1.2"/>
+  <text x="170.0" y="164" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Masked multi-head self-attention</text>
+  <text x="170.0" y="179" text-anchor="middle" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">heads (B, h, T, d_k) = (2, 8, 7, 64)</text>
+  <text x="170.0" y="193" text-anchor="middle" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">scores (B, h, T, T) = (2, 8, 7, 7)</text>
+  <line x1="170.0" y1="200" x2="170.0" y2="225" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-decmap-m1)"/>
+  <text x="178.0" y="218" text-anchor="start" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">(B, T, d)</text>
+  <rect x="20" y="226" width="300" height="28" rx="6" fill="#f4f6f9" stroke="#dde2ea" stroke-width="1.2"/>
+  <text x="170.0" y="244" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Add &amp; Norm</text>
+  <line x1="170.0" y1="254" x2="170.0" y2="279" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-decmap-m1)"/>
+  <rect x="20" y="280" width="300" height="68" rx="6" fill="#fbece3" stroke="#b8460f" stroke-width="1.2"/>
+  <text x="170.0" y="298" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Cross-attention</text>
+  <text x="170.0" y="313" text-anchor="middle" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">Q (B, h, T, d_k) = (2, 8, 7, 64)</text>
+  <text x="170.0" y="327" text-anchor="middle" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">K, V (B, h, S, d_k) = (2, 8, 10, 64)</text>
+  <text x="170.0" y="341" text-anchor="middle" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">scores (B, h, T, S) = (2, 8, 7, 10)</text>
+  <line x1="170.0" y1="348" x2="170.0" y2="373" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-decmap-m1)"/>
+  <text x="178.0" y="366" text-anchor="start" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">(B, T, d)</text>
+  <rect x="20" y="374" width="300" height="28" rx="6" fill="#f4f6f9" stroke="#dde2ea" stroke-width="1.2"/>
+  <text x="170.0" y="392" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Add &amp; Norm</text>
+  <line x1="170.0" y1="402" x2="170.0" y2="427" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-decmap-m1)"/>
+  <rect x="20" y="428" width="300" height="40" rx="6" fill="#fbece3" stroke="#b8460f" stroke-width="1.2"/>
+  <text x="170.0" y="446" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Feed-forward</text>
+  <text x="170.0" y="461" text-anchor="middle" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">inside (B, T, d_ff) = (2, 7, 2048)</text>
+  <line x1="170.0" y1="468" x2="170.0" y2="493" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-decmap-m1)"/>
+  <text x="178.0" y="486" text-anchor="start" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">(B, T, d)</text>
+  <rect x="20" y="494" width="300" height="28" rx="6" fill="#f4f6f9" stroke="#dde2ea" stroke-width="1.2"/>
+  <text x="170.0" y="512" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Add &amp; Norm</text>
+  <line x1="170.0" y1="522" x2="170.0" y2="569" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-decmap-m1)"/>
+  <text x="178.0" y="548" text-anchor="start" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">after N layers</text>
+  <rect x="20" y="570" width="300" height="28" rx="6" fill="#fbece3" stroke="#b8460f" stroke-width="1.2"/>
+  <text x="170.0" y="588" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">Linear d → V</text>
+  <line x1="170.0" y1="598" x2="170.0" y2="637" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-decmap-m1)"/>
+  <text x="178.0" y="616" text-anchor="start" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">logits (B, T, V) = (2, 7, 6000)</text>
+  <rect x="20" y="638" width="300" height="40" rx="6" fill="#e8eefc" stroke="#2f5bd3" stroke-width="1.2"/>
+  <text x="170.0" y="656" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">training: CrossEntropyLoss</text>
+  <text x="170.0" y="671" text-anchor="middle" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">(B·T, V) = (14, 6000) vs (B·T,) = (14,)</text>
+  <rect x="10" y="132" width="560" height="400" rx="6" fill="none" stroke="#576274" stroke-width="1" stroke-dasharray="5 4"/>
+  <text x="560" y="150" text-anchor="end" font-size="11.5" fill="#576274" font-weight="600">× N layers</text>
+  <text x="360" y="22" text-anchor="start" font-size="10.5" fill="#576274" font-family="JetBrains Mono, monospace">B = 2, T = 7, S = 10</text>
+  <text x="360" y="37" text-anchor="start" font-size="10.5" fill="#576274" font-family="JetBrains Mono, monospace">d = 512, h = 8, d_k = 64</text>
+  <text x="360" y="52" text-anchor="start" font-size="10.5" fill="#576274" font-family="JetBrains Mono, monospace">d_ff = 2048, V = 6000</text>
+  <text x="332" y="170" text-anchor="start" font-size="11" fill="#576274">causal mask + target pad mask:</text>
+  <text x="332" y="185" text-anchor="start" font-size="11" fill="#576274">no looking at future tokens</text>
+  <text x="332" y="244" text-anchor="start" font-size="11" fill="#576274">residual + LayerNorm</text>
+  <rect x="600" y="293.0" width="220" height="40" rx="6" fill="#e8eefc" stroke="#2f5bd3" stroke-width="1.2"/>
+  <text x="710.0" y="311.0" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">encoder memory</text>
+  <text x="710.0" y="326.0" text-anchor="middle" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">(B, S, d) = (2, 10, 512)</text>
+  <line x1="600" y1="314.0" x2="321" y2="314.0" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-decmap-m1)"/>
+  <text x="460" y="307.0" text-anchor="middle" font-size="11" fill="#576274">K, V from the memory, Q from here</text>
+  <text x="332" y="334.0" text-anchor="start" font-size="11" fill="#576274">source pad mask only,</text>
+  <text x="332" y="349.0" text-anchor="start" font-size="11" fill="#576274">no causal mask</text>
+  <text x="332" y="446" text-anchor="start" font-size="11" fill="#576274">Linear → ReLU → Linear</text>
+  <path d="M320,584.0 H510 V637" fill="none" stroke="#576274" stroke-width="1.4" marker-end="url(#u8-decmap-m1)"/>
+  <rect x="360" y="638" width="300" height="40" rx="6" fill="#e8eefc" stroke="#2f5bd3" stroke-width="1.2"/>
+  <text x="510.0" y="656" text-anchor="middle" font-size="11.5" fill="#17202e" font-weight="600">inference: keep logits[:, -1]</text>
+  <text x="510.0" y="671" text-anchor="middle" font-size="10.5" fill="#2f5bd3" font-family="JetBrains Mono, monospace">(B, V) = (2, 6000) → next token</text>
+  <text x="20" y="700" text-anchor="start" font-size="11" fill="#576274">all T positions graded in one pass</text>
+  <text x="360" y="700" text-anchor="start" font-size="11" fill="#576274">T grows by 1 per step, until &lt;EOS&gt;</text>
 </svg>
-<figcaption>Decoder shapes in the same notation, with T_tgt = 7 target tokens. Masked self-attention scores are (h, T_tgt, T_tgt); cross-attention scores are (h, T_tgt, T_src), with Q from the decoder and K, V from the encoder memory. The output is (T_tgt, tgt_vocab): training grades every position at once, inference keeps only the last.</figcaption></figure><div class="how"><p>Left: the encoder stack turns the source into the memory H_enc (B, T_src, d) with full self-attention. Decoder sub-layer 1: masked self-attention over the target shifted right, so no position sees the future.</p><p>Sub-layer 2: cross-attention takes Q from the decoder and K, V from the memory (the K, V arrow). Sub-layer 3: the FFN; every sub-layer has a residual and LayerNorm, and the block repeats N times.</p><p>Linear + softmax turn each position into next-token probabilities over the vocabulary.</p></div><details class="trap-more"><summary>Exam trap</summary><p class="trap">Diagram question: hidden decoder sub-layers A, B, C = <b>Masked MHA, MHA (cross), Feed Forward</b>.</p></details><p class="links"><b>Builds on:</b> <a href="#u8-t13">8.7.1</a> and <a href="#u8-t10">8.4.2</a>: the same block plus a causal mask. <b>Leads to:</b> <a href="#u8-t14">8.8.2 Cross-attention</a>, its second sub-layer in detail.</p></div><div class="step" id="u8-t14"><h3><span class="n">8.8.2</span>Cross-attention: the decoder asks, the encoder answers </h3><div class="kp"><p>That extra attention is how the decoder reads the encoder: cross-attention. Cross-attention is the decoder’s second sub-layer: queries from the decoder, keys and values from the encoder output. Same formula as self-attention; weights are T<sub>tgt</sub> × T<sub>src</sub>, with no causal mask.</p></div><figure class="fig-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 268" width="900" role="img" aria-label="Self, masked and cross attention side by side: self lets every token see every token, masked hides the future, cross lets 4 decoder tokens read 5 encoder tokens." font-family="Inter, sans-serif">
+<figcaption>Decoder shapes for B = 2 sentences of T = 7 target tokens, reading a memory of S = 10 source tokens. Masked self-attention scores are (B, h, T, T); cross-attention scores are (B, h, T, S), with Q from the decoder and K, V from the encoder memory. Every block keeps (B, T, d); the output is (B, T, V): training grades every position at once, inference keeps only the last. The slides drop B and write T_tgt for T, T_src for S.</figcaption></figure><div class="how"><p>Left: the encoder stack turns the source into the memory H_enc (B, T_src, d) with full self-attention. Decoder sub-layer 1: masked self-attention over the target shifted right, so no position sees the future.</p><p>Sub-layer 2: cross-attention takes Q from the decoder and K, V from the memory (the K, V arrow). Sub-layer 3: the FFN; every sub-layer has a residual and LayerNorm, and the block repeats N times.</p><p>Linear + softmax turn each position into next-token probabilities over the vocabulary.</p></div><details class="trap-more"><summary>Exam trap</summary><p class="trap">Diagram question: hidden decoder sub-layers A, B, C = <b>Masked MHA, MHA (cross), Feed Forward</b>.</p></details><p class="links"><b>Builds on:</b> <a href="#u8-t13">8.7.1</a> and <a href="#u8-t10">8.4.2</a>: the same block plus a causal mask. <b>Leads to:</b> <a href="#u8-t14">8.8.2 Cross-attention</a>, its second sub-layer in detail.</p></div><div class="step" id="u8-t14"><h3><span class="n">8.8.2</span>Cross-attention: the decoder asks, the encoder answers </h3><div class="kp"><p>That extra attention is how the decoder reads the encoder: cross-attention. Cross-attention is the decoder’s second sub-layer: queries from the decoder, keys and values from the encoder output. Same formula as self-attention; weights are T<sub>tgt</sub> × T<sub>src</sub>, with no causal mask.</p></div><figure class="fig-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 268" width="900" role="img" aria-label="Self, masked and cross attention side by side: self lets every token see every token, masked hides the future, cross lets 4 decoder tokens read 5 encoder tokens." font-family="Inter, sans-serif">
   <defs></defs>
   <rect x="10" y="8" width="286" height="252" rx="8" fill="#ffffff" stroke="#dde2ea" stroke-width="1.2"/>
   <text x="153" y="30" text-anchor="middle" font-size="12.5" fill="#17202e" font-weight="600">Self-attention</text>
